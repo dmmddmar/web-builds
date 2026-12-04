@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Smash &amp; Grind</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "cannon-es": "./vendor/cannon-es.js" } }</script>
+</head>
+<body>
+<div id="app">
+  <div id="stage"></div>
+  <div id="labels"></div>
+  <button id="speed" type="button">x1</button>
+  <div id="counter"><div class="ico"></div><div class="cnt"></div></div>
+  <div id="overlay" class="hidden">
+    <div class="panel">
+      <div id="ov-title"></div>
+      <div id="ov-text"></div>
+      <button id="ov-btn" class="btn"></button>
+    </div>
+  </div>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
