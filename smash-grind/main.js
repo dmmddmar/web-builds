@@ -830,7 +830,7 @@ function buildStand() {
 }
 scene.add(buildStand());
 const flaskPlaque = makeFlatPlaque(1.45);
-flaskPlaque.mesh.position.set(0, FLASK_SHAPE.top - 0.57 * (FLASK_SHAPE.top - FLASK_SHAPE.spout), FLASK.sz * 1.114 + 0.03);
+flaskPlaque.mesh.position.set(0, FLASK_SHAPE.spout + 0.36, FLASK.sz * 1.114 + 0.03);
 flask.group.add(flaskPlaque.mesh);
 const stashMat = std(0xffffff, { roughness: 0.42 });
 const STASH_MAX = 260;
@@ -902,8 +902,43 @@ function resetStash(cap) {
   renderFlaskPlaque();
 }
 
+const ENGRAVE = { font: '900 64px Nunito, "Arial Rounded MT Bold", sans-serif', fill: '#6aa9c4', dark: 'rgba(25, 75, 110, 0.45)', light: 'rgba(255, 255, 255, 0.85)', off: 2, panel: { w: 210, h: 92, r: 26, top: '#e3f6fc', bottom: '#c3e7f3', edge: '#f7fdff', shade: 'rgba(40, 100, 140, 0.22)' } };
+
 function renderFlaskPlaque() {
-  drawPlaque(flaskPlaque, stash.ids.length, stash.cap, [], false, `${Math.floor((stash.ids.length / stash.cap) * 100)}%`);
+  const text = `${Math.floor((stash.ids.length / stash.cap) * 100)}%`;
+  const key = `${text}|${document.fonts.check(ENGRAVE.font)}`;
+  if (key === flaskPlaque.key) return;
+  flaskPlaque.key = key;
+  const g = flaskPlaque.cv.getContext('2d');
+  g.clearRect(0, 0, PLAQUE.w, PLAQUE.h);
+  const P = ENGRAVE.panel;
+  const px = (PLAQUE.w - P.w) / 2;
+  const py = (PLAQUE.h - P.h) / 2;
+  roundRect(g, px, py, P.w, P.h, P.r);
+  const grad = g.createLinearGradient(0, py, 0, py + P.h);
+  grad.addColorStop(0, P.top);
+  grad.addColorStop(1, P.bottom);
+  g.fillStyle = grad;
+  g.fill();
+  g.lineWidth = 3;
+  g.strokeStyle = P.edge;
+  g.stroke();
+  roundRect(g, px + 4, py + 4, P.w - 8, P.h - 8, P.r - 4);
+  g.lineWidth = 2;
+  g.strokeStyle = P.shade;
+  g.stroke();
+  g.font = ENGRAVE.font;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const x = PLAQUE.w / 2;
+  const y = PLAQUE.h / 2 + 4;
+  g.fillStyle = ENGRAVE.dark;
+  g.fillText(text, x - ENGRAVE.off, y - ENGRAVE.off);
+  g.fillStyle = ENGRAVE.light;
+  g.fillText(text, x + ENGRAVE.off, y + ENGRAVE.off);
+  g.fillStyle = ENGRAVE.fill;
+  g.fillText(text, x, y);
+  flaskPlaque.tex.needsUpdate = true;
 }
 
 function landStash(id, color) {
