@@ -101,6 +101,23 @@ export function mushroom() {
   return balanceColors([...cells.values()], 50);
 }
 
+export function easyBlock() {
+  const k = 5;
+  const inside = (x, y) => {
+    const X = x / k;
+    const Y = (y - k) / k;
+    return (X * X + Y * Y - 1) ** 3 - X * X * Y ** 3 <= 0;
+  };
+  const out = [];
+  for (let x = -7; x <= 7; x++)
+    for (let y = 0; y <= 14; y++) {
+      if (!inside(x, y)) continue;
+      const rim = !inside(x + 1, y) || !inside(x - 1, y) || !inside(x, y + 1) || !inside(x, y - 1);
+      for (let z = -1; z <= 1; z++) out.push({ x, y, z, color: rim ? P : R });
+    }
+  return balanceColors(out, 50);
+}
+
 export function cube2() {
   const out = [];
   for (let x = -3; x <= 3; x++) for (let y = 0; y < 7; y++) for (let z = -3; z <= 3; z++) out.push({ x, y, z, color: x < 0 || (x === 0 && z < 0) ? R : B });

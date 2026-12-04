@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { createSorter, planBoxes } from './logic.js';
-import { cylinder4, rocketTall } from './figures.js';
+import { easyBlock, cylinder4, rocketTall } from './figures.js';
 import {
   PALETTE, CSS, std, makeEnvMap, loadModels,
   buildConveyor, buildDispenser, DISPENSER_DOOR,
@@ -11,6 +11,7 @@ import {
 } from './art.js';
 
 const LEVELS = [
+  { figure: easyBlock(), voxel: 0.65, ammo: 35, slots: 3, capacity: 50, trayCrates: 4, adCrates: 1, perCrate: 50 },
   { figure: cylinder4(), voxel: 0.75, ammo: 65, slots: 3, capacity: 50, trayCrates: 4, adCrates: 1, perCrate: 50 },
   { figure: rocketTall(), voxel: 0.5, ammo: 140, slots: 3, capacity: 50, trayCrates: 4, adCrates: 1, perCrate: 50 },
 ];
