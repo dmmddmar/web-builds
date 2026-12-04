@@ -292,7 +292,46 @@ function muzzleBlast(start, dir) {
   shake = Math.max(shake, 0.14);
 }
 
+const WAVE = { speed: 13, width: 0.8, scale: 0.4, push: 0.2, fade: 1.5, falloff: 2.2 };
+let waves = [];
+const waveDir = new THREE.Vector3();
+const waveScale = new THREE.Vector3();
+const waveQuat = new THREE.Quaternion();
+
+function startWave(center) {
+  towerGroup.updateMatrixWorld(true);
+  waves.push({ c: towerGroup.worldToLocal(center.clone()), t: 0 });
+}
+
+function updateWaves(dt) {
+  if (!waves.length) return;
+  for (const w of waves) w.t += dt;
+  const reach = 20 * VOX_STEP;
+  waves = waves.filter(w => w.t * WAVE.speed < reach + WAVE.width * 3);
+  for (const o of items) {
+    if (!o.fixed || o.buried) continue;
+    let a = 0;
+    let push = 0;
+    waveDir.set(0, 0, 0);
+    for (const w of waves) {
+      const d = o.local.distanceTo(w.c);
+      const k = Math.exp(-(((d - w.t * WAVE.speed) / WAVE.width) ** 2)) * Math.exp(-d / WAVE.falloff) * Math.exp(-w.t / WAVE.fade);
+      if (k < 0.01) continue;
+      a += k;
+      push += k;
+      waveDir.add(tmpWave.copy(o.local).sub(w.c).normalize().multiplyScalar(k));
+    }
+    if (waveDir.lengthSq() > 0) waveDir.normalize();
+    voxPos.copy(o.local).addScaledVector(waveDir, push * WAVE.push);
+    waveScale.setScalar(1 + Math.min(1, a) * WAVE.scale);
+    fixedInst.setMatrixAt(o.idx, voxMatrix.compose(voxPos, waveQuat, waveScale));
+  }
+  fixedInst.instanceMatrix.needsUpdate = true;
+}
+const tmpWave = new THREE.Vector3();
+
 function impactFx(center) {
+  startWave(center);
   haptic(HAPTIC.hit);
   hitStop = 0.07;
   shake = Math.max(shake, 0.32);
@@ -951,7 +990,19 @@ function setSlot(s, b) {
   drawPlaque(s.plaque, b.count, cap, [], false);
 }
 
+const shadowCasters = new Set([fixedInst, looseInst, cannon, flySwarm]);
+
+function pruneShadows() {
+  scene.traverse(m => {
+    if (!m.isMesh || !m.castShadow) return;
+    let keep = false;
+    for (let p = m; p; p = p.parent) if (shadowCasters.has(p)) keep = true;
+    if (!keep) m.castShadow = false;
+  });
+}
+
 function clearLevel() {
+  waves = [];
   for (const o of loose) world.removeBody(o.body);
   if (towerBody) world.removeBody(towerBody);
   towerBody = null;
@@ -1005,6 +1056,7 @@ function loadLevel(n) {
   buildSlots(levelCfg.slots);
   buildTray(levelCfg.trayCrates, levelCfg.trayCrates - (levelCfg.adCrates || 0));
   resize();
+  pruneShadows();
   state = 'play';
   shots = 0;
   ammo = levelCfg.ammo;
@@ -1743,6 +1795,7 @@ function frame(t) {
 
   updatePendingShots();
   updateBalls(dt);
+  updateWaves(dt);
 
   updateGlows(dt);
   for (const p of [...particles]) {
@@ -1840,6 +1893,8 @@ window.smashGrind = {
   state: () => state,
   clock: () => clock,
   load: n => loadLevel(n),
+  programs: () => renderer.info.programs.map(pr => pr.id + '|' + pr.name + '|' + pr.cacheKey),
+  sceneStats: () => { const out = {}; scene.traverseVisible(o => { if (!o.isMesh && !o.isSprite) return; const k = (o.isInstancedMesh ? 'inst:' : o.isSprite ? 'sprite:' : 'mesh:') + (o.geometry?.index ? o.geometry.index.count / 3 : (o.geometry?.attributes.position.count || 0) / 3 | 0); out[k] = (out[k] || 0) + 1; }); return out; },
   cannonTone: t => setCannonTone(t),
   ammo: n => {
     if (n != null) {
@@ -1877,15 +1932,10 @@ loadLevel(0);
     m.setColorAt(0, swarmColor.set(0xffffff));
   }
   renderer.render(scene, camera);
+  renderer.render(scene, camera);
   for (const m of warmInst) m.count = 0;
   scene.remove(warm);
 }
 document.fonts.load('900 72px Nunito').then(() => snapNow && render(snapNow));
-const shadowCasters = new Set([fixedInst, looseInst, cannon, flySwarm]);
-scene.traverse(m => {
-  if (!m.isMesh) return;
-  let keep = false;
-  for (let p = m; p; p = p.parent) if (shadowCasters.has(p)) keep = true;
-  if (!keep) m.castShadow = false;
-});
+pruneShadows();
 requestAnimationFrame(frame);
