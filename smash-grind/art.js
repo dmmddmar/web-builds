@@ -518,3 +518,89 @@ export function drawSignNumber(sign, n, color) {
   g.fillText(text, x0 + 2 * r + gap, cy + 6);
   sign.tex.needsUpdate = true;
 }
+
+const FLASK_BOX = { r: 1.114, bottom: 0.5, top: 2.2, corner: 0.08, edge: 0.032, edgeOpacity: 0.9, glass: 0x86cbe6, edgeColor: 0xd9f5ff, neck: 0xd4f3fb, neckRim: 0xeefcff, shine: { x: 0.28, w: 0.13, from: 0.11, to: 0.49 } };
+const FLASK_PROFILE = [[FLASK_BOX.r, FLASK_BOX.bottom], [FLASK_BOX.r, FLASK_BOX.top]];
+export const FLASK_SHAPE = { top: FLASK_BOX.top, fillTop: 1.9, wall: 0.07, spout: FLASK_BOX.bottom, neck: { r: 0.2, below: 0.5, above: 0.07, rim: 0.016 }, lift: 1.0 };
+export const NECK_BOTTOM = FLASK_BOX.bottom - FLASK_SHAPE.neck.below;
+
+export function flaskRadius(y) {
+  const p = FLASK_PROFILE;
+  if (y <= p[0][1]) return p[0][0];
+  for (let i = 1; i < p.length; i++) {
+    if (y <= p[i][1]) {
+      const u = (y - p[i - 1][1]) / (p[i][1] - p[i - 1][1]);
+      return p[i - 1][0] + (p[i][0] - p[i - 1][0]) * u;
+    }
+  }
+  return p[p.length - 1][0];
+}
+
+export function buildFlask({ sx, sz, necks = [0], neckZ = 0 }) {
+  const group = new THREE.Group();
+  const B = FLASK_BOX;
+  const hw = B.r * sx;
+  const hd = B.r * sz;
+  const h = B.top - B.bottom;
+  const walls = [
+    new THREE.PlaneGeometry(hw * 2, hd * 2).rotateX(-Math.PI / 2).translate(0, B.bottom, 0),
+    new THREE.PlaneGeometry(hw * 2, h).translate(0, B.bottom + h / 2, hd),
+    new THREE.PlaneGeometry(hw * 2, h).rotateY(Math.PI).translate(0, B.bottom + h / 2, -hd),
+    new THREE.PlaneGeometry(hd * 2, h).rotateY(Math.PI / 2).translate(hw, B.bottom + h / 2, 0),
+    new THREE.PlaneGeometry(hd * 2, h).rotateY(-Math.PI / 2).translate(-hw, B.bottom + h / 2, 0),
+  ];
+  const glass = mergeGeometries(walls);
+  const glassOpts = { color: B.glass, roughness: 0.04, metalness: 0.15, transparent: true, depthWrite: false, envMapIntensity: 1.6 };
+  const back = new THREE.Mesh(glass, new THREE.MeshStandardMaterial({ ...glassOpts, opacity: 0.3, side: THREE.BackSide }));
+  const front = new THREE.Mesh(glass, new THREE.MeshStandardMaterial({ ...glassOpts, opacity: 0.42, side: THREE.FrontSide }));
+  back.renderOrder = 1;
+  front.renderOrder = 3;
+  group.add(back, front);
+  const e = B.corner * (1 - Math.SQRT1_2);
+  const ex = hw - e;
+  const ez = hd - e;
+  const y0 = B.bottom + e;
+  const y1 = B.top - e;
+  const parts = [];
+  const rod = (len, rx, rz, x, y, z) => {
+    const c = new THREE.CylinderGeometry(B.edge, B.edge, len, 8, 1, true);
+    c.rotateX(rx).rotateZ(rz).translate(x, y, z);
+    parts.push(c);
+  };
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) rod(y1 - y0, 0, 0, sx * ex, (y0 + y1) / 2, sz * ez);
+  for (const y of [y0, y1]) {
+    for (const sz of [-1, 1]) rod(ex * 2, 0, Math.PI / 2, 0, y, sz * ez);
+    for (const sx of [-1, 1]) rod(ez * 2, Math.PI / 2, 0, sx * ex, y, 0);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) parts.push(new THREE.SphereGeometry(B.edge, 8, 6).translate(sx * ex, y, sz * ez));
+  }
+  const edges = new THREE.Mesh(mergeGeometries(parts.map(g => g.toNonIndexed())), new THREE.MeshBasicMaterial({ color: B.edgeColor, transparent: true, opacity: B.edgeOpacity, depthWrite: false, toneMapped: false }));
+  edges.renderOrder = 4;
+  group.add(edges);
+  const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false });
+  const S = B.shine;
+  const sTop = B.top - S.from * h;
+  const sBot = B.top - S.to * h;
+  const shine = new THREE.Mesh(new RoundedBoxGeometry(S.w, sTop - sBot, 0.01, 2, S.w / 2), shineMat);
+  shine.position.set(-hw + S.x, (sTop + sBot) / 2, hd + 0.01);
+  shine.renderOrder = 4;
+  group.add(shine);
+  const N = FLASK_SHAPE.neck;
+  const neckMat = new THREE.MeshStandardMaterial({ color: B.neck, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.4 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: B.neckRim, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.9, depthWrite: false });
+  const n0 = B.bottom - N.below;
+  const n1 = B.bottom + N.above;
+  for (const x of necks) {
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(N.r, N.r, n1 - n0, 28, 1, true), neckMat);
+    tube.position.set(x, (n0 + n1) / 2, neckZ);
+    tube.renderOrder = 2;
+    group.add(tube);
+    for (const [y, k] of [[n0, 1.04], [n1, 1]]) {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(N.r * k, N.rim * k, 8, 28), rimMat);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.set(x, y, neckZ);
+      rim.renderOrder = 3;
+      group.add(rim);
+    }
+  }
+  return { group, glass: [back, front] };
+}

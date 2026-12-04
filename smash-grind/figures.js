@@ -139,24 +139,19 @@ export function rocketTall() {
   };
   const body0 = 3;
   const rows = 12;
-  const spiral = [R, Y, G, B];
+  const bands = [G, G, G, B, B, B, R, R, R, Y, Y, Y];
   const porthole = (x, z, y) => {
     const side = Math.abs(z) >= 3 ? x : Math.abs(x) >= 3 ? z : null;
     return side != null && side * side + (y - body0 - 5) ** 2 <= 3.5 ? P : null;
   };
-  const twist = (x, z, y) => {
-    const a = Math.atan2(z, x) / (Math.PI * 2) + 0.5;
-    return spiral[(Math.floor(a * 4 + (y - body0) * 0.34) % 4 + 4) % 4];
-  };
-  [8, 6, 5].forEach((r2, y) => disc(y, r2, P, (x, z) => ((x + z + y) % 2 === 0 ? P : Y)));
-  for (let i = 0; i < rows; i++) disc(body0 + i, 15, R, (x, z, y) => porthole(x, z, y) ?? twist(x, z, y));
+  [8, 6, 5].forEach((r2, y) => disc(y, r2, P));
+  for (let i = 0; i < rows; i++) disc(body0 + i, 15, bands[i], (x, z, y) => porthole(x, z, y));
   const top = body0 + rows;
-  [12, 9, 6, 4, 2, 1, 0].forEach((r2, i) => disc(top + i, r2, R, (x, z) => (i % 2 ? (Math.abs(x) + Math.abs(z)) % 2 ? Y : R : (x * z >= 0 ? B : G))));
+  [12, 9, 6, 4, 2, 1, 0].forEach((r2, i) => disc(top + i, r2, i < 3 ? Y : R));
   for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    const fin = (d, y) => ((d + y) % 3 === 0 ? R : d % 2 ? G : P);
-    for (let y = 0; y <= 8; y++) put(4 * dx, y, 4 * dz, fin(4, y));
-    for (let y = 0; y <= 5; y++) put(5 * dx, y, 5 * dz, fin(5, y));
-    for (let y = 0; y <= 2; y++) put(6 * dx, y, 6 * dz, fin(6, y));
+    for (let y = 0; y <= 8; y++) put(4 * dx, y, 4 * dz, G);
+    for (let y = 0; y <= 5; y++) put(5 * dx, y, 5 * dz, G);
+    for (let y = 0; y <= 2; y++) put(6 * dx, y, 6 * dz, G);
   }
   return balanceColors(out, 50);
 }
