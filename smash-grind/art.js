@@ -3,7 +3,7 @@ import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 
-export const PALETTE = [0xe8423f, 0x2f86ea, 0xf7c51e, 0x4cbf45, 0xa45ef0];
+export const PALETTE = [0xe8423f, 0x2f86ea, 0xf7c51e, 0x4cbf45, 0xa45ef0, 0xff8a1f];
 export const CSS = PALETTE.map(c => '#' + c.toString(16).padStart(6, '0'));
 
 const hex = (c, k = 1) => {
@@ -242,6 +242,42 @@ const BARREL = { sphereR: 0.386, sphereZ: -0.114, ringR: 0.35, ringZ: 0.5 };
 const BASE = { cupTop: 0.175, cupZ: -0.11, sink: 0.82 };
 export const CANNON_DIMS = { domeR: 0.82, pivotY: 0, ringR: 0, ringZ: 0, baseScale: 2.7 };
 
+export const CANNON_TONE = { red: 0x34446b, yellow: 0x7d8fb3, pale: 0x3a3f4b, purple: 0x2b2f38, paleSat: 0.55 };
+
+export const toneColors = { red: new THREE.Color(), yellow: new THREE.Color(), pale: new THREE.Color(), purple: new THREE.Color() };
+export const setCannonTone = t => {
+  for (const k of Object.keys(toneColors)) if (t[k] != null) toneColors[k].set(t[k]);
+};
+setCannonTone(CANNON_TONE);
+
+function toneMaterial(src) {
+  const m = src.clone();
+  m.onBeforeCompile = sh => {
+    for (const [k, c] of Object.entries(toneColors)) sh.uniforms['tone_' + k] = { value: c };
+    sh.fragmentShader = sh.fragmentShader
+      .replace('void main() {', 'uniform vec3 tone_red;\nuniform vec3 tone_yellow;\nuniform vec3 tone_pale;\nuniform vec3 tone_purple;\nvoid main() {')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      {
+        vec3 c = diffuseColor.rgb;
+        float mx = max(c.r, max(c.g, c.b));
+        float mn = min(c.r, min(c.g, c.b));
+        float d = mx - mn;
+        float sat = mx > 0.0 ? d / mx : 0.0;
+        float h = 0.0;
+        if (d > 1e-4) {
+          if (mx == c.r) h = mod((c.g - c.b) / d, 6.0);
+          else if (mx == c.g) h = (c.b - c.r) / d + 2.0;
+          else h = (c.r - c.g) / d + 4.0;
+          h /= 6.0;
+        }
+        vec3 t = sat < ${CANNON_TONE.paleSat.toFixed(3)} ? tone_pale : (h < 0.05 || h > 0.9) ? tone_red : h < 0.25 ? tone_yellow : tone_purple;
+        diffuseColor.rgb = t * clamp(0.45 + 0.65 * mx, 0.45, 1.1);
+      }`);
+  };
+  m.customProgramCacheKey = () => 'cannon-tone';
+  return m;
+}
+
 export function buildCannon() {
   const D = CANNON_DIMS;
   const root = new THREE.Group();
@@ -250,7 +286,7 @@ export function buildCannon() {
   const baseGeo = models.cannon.geometry;
   const kb = D.baseScale;
   const bMin = baseGeo.boundingBox.min.y;
-  yaw.add(meshOf('cannon', remap(baseGeo, v => v.set(v.x * kb, (v.y - bMin) * kb, v.z * kb))));
+  yaw.add(meshOf('cannon', remap(baseGeo, v => v.set(v.x * kb, (v.y - bMin) * kb, v.z * kb)), toneMaterial(models.cannon.material)));
   const k = D.domeR / BARREL.sphereR;
   D.pivotY = (BASE.cupTop - bMin) * kb + D.domeR * BASE.sink;
   D.ringR = BARREL.ringR * k;
@@ -260,7 +296,7 @@ export function buildCannon() {
   yaw.add(pivot);
   const barrel = new THREE.Group();
   pivot.add(barrel);
-  barrel.add(meshOf('cannon-barrel', remap(models['cannon-barrel'].geometry, v => v.set(v.x * k, v.y * k, (v.z - BARREL.sphereZ) * k))));
+  barrel.add(meshOf('cannon-barrel', remap(models['cannon-barrel'].geometry, v => v.set(v.x * k, v.y * k, (v.z - BARREL.sphereZ) * k)), toneMaterial(models['cannon-barrel'].material)));
   root.userData = { yaw, pivot, barrel, muzzleZ: D.ringZ };
   return root;
 }
@@ -417,3 +453,68 @@ export const crateSVG = (color, size = 30) => {
   const deep = hex(color, 0.45);
   return `<svg width="${size}" height="${size}" viewBox="0 0 32 32"><rect x="1.5" y="1.5" width="29" height="29" rx="4" fill="${color}" stroke="${deep}" stroke-width="2"/><rect x="5" y="5" width="22" height="22" rx="1.5" fill="none" stroke="${dark}" stroke-width="3"/><path d="M7 7 L25 25 M25 7 L7 25" stroke="${dark}" stroke-width="4.5" stroke-linecap="round"/><path d="M7 7 L25 25 M25 7 L7 25" stroke="${hex(color, 0.88)}" stroke-width="2" stroke-linecap="round"/></svg>`;
 };
+
+export const binSVG = (size = 30) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 32 32"><path d="M2.8 12 L29.2 12 L27.9 26.6 Q27.7 28.4 25.9 28.4 L6.1 28.4 Q4.3 28.4 4.1 26.6 Z" fill="#f3f5f8" stroke="#7f8896" stroke-width="1.8" stroke-linejoin="round"/><path d="M4.9 13.4 L27.1 13.4 L26.9 15.6 L5.1 15.6 Z" fill="#dde1e7"/><path d="M8.6 15.6 L9 27 M23.4 15.6 L23 27" stroke="#cdd2da" stroke-width="2" stroke-linecap="round"/><rect x="10.6" y="18.4" width="10.8" height="6" rx="1.8" fill="#fbf1dc" stroke="#c9ab7c" stroke-width="1.1"/><rect x="1" y="7.6" width="30" height="5.4" rx="2.4" fill="#ffffff" stroke="#7f8896" stroke-width="1.8"/><rect x="4" y="9.2" width="24" height="2.2" rx="1.1" fill="#b4bcc8"/></svg>`;
+
+export const SIGN = { w: 1.5, h: 0.95, d: 0.18, postW: 0.22, postD: 0.16, postH: 1.75, boardY: 1.12, face: { w: 1.22, h: 0.67 }, tex: { w: 256, h: 140 } };
+
+export function buildSign() {
+  const group = new THREE.Group();
+  const wood = std(0xe39340, { roughness: 0.55 });
+  const post = std(0xb06a2c, { roughness: 0.7 });
+  const cream = std(0xfbf1dc, { roughness: 0.5 });
+  const mesh = (geo, mat, x, y, z) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    group.add(m);
+    return m;
+  };
+  mesh(new RoundedBoxGeometry(SIGN.postW, SIGN.postH, SIGN.postD, 2, 0.05), post, 0, SIGN.postH / 2, -0.04);
+  mesh(new RoundedBoxGeometry(SIGN.w, SIGN.h, SIGN.d, 3, 0.16), wood, 0, SIGN.boardY, 0.05);
+  mesh(new RoundedBoxGeometry(SIGN.face.w, SIGN.face.h, 0.06, 2, 0.08), cream, 0, SIGN.boardY, 0.05 + SIGN.d / 2);
+  const cv = document.createElement('canvas');
+  cv.width = SIGN.tex.w;
+  cv.height = SIGN.tex.h;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(SIGN.face.w, SIGN.face.h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
+  face.position.set(0, SIGN.boardY, 0.05 + SIGN.d / 2 + 0.035);
+  group.add(face);
+  return { group, canvas: cv, tex };
+}
+
+export function drawSignNumber(sign, n, color) {
+  const g = sign.canvas.getContext('2d');
+  g.clearRect(0, 0, SIGN.tex.w, SIGN.tex.h);
+  g.font = '900 88px Nunito, "Arial Rounded MT Bold", sans-serif';
+  g.textBaseline = 'middle';
+  const text = String(n);
+  const r = 30;
+  const gap = 12;
+  const tw = g.measureText(text).width;
+  const x0 = (SIGN.tex.w - (2 * r + gap + tw)) / 2;
+  const cy = SIGN.tex.h / 2;
+  const bx = x0 + r;
+  g.beginPath();
+  g.arc(bx + 2, cy + 4, r, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(107,58,20,0.25)';
+  g.fill();
+  const ball = g.createRadialGradient(bx - r * 0.35, cy - r * 0.4, r * 0.1, bx, cy, r);
+  ball.addColorStop(0, '#ffffff');
+  ball.addColorStop(0.55, '#e9e9ee');
+  ball.addColorStop(1, '#a9adb8');
+  g.beginPath();
+  g.arc(bx, cy, r, 0, Math.PI * 2);
+  g.fillStyle = ball;
+  g.fill();
+  g.lineWidth = 4;
+  g.strokeStyle = '#6b3a14';
+  g.stroke();
+  g.textAlign = 'left';
+  g.fillStyle = color;
+  g.fillText(text, x0 + 2 * r + gap, cy + 6);
+  sign.tex.needsUpdate = true;
+}

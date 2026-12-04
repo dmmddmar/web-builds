@@ -2,20 +2,22 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { createSorter, planBoxes } from './logic.js';
-import { rocketTall } from './figures.js';
+import { cylinder4, rocketTall } from './figures.js';
 import {
   PALETTE, CSS, std, makeEnvMap, loadModels,
   buildConveyor, buildDispenser, DISPENSER_DOOR,
-  buildCannon, CANNON_DIMS, buildSortBox, boxMaterials, trayMaterials, crateSVG,
+  buildCannon, CANNON_DIMS, buildSortBox, boxMaterials, trayMaterials, crateSVG, binSVG,
+  buildSign, drawSignNumber, SIGN, setCannonTone,
 } from './art.js';
 
 const LEVELS = [
-  { figure: rocketTall(), slots: 3, capacity: 120, trayCrates: 4, adCrates: 1, perCrate: 120 },
+  { figure: cylinder4(), voxel: 0.75, ammo: 65, slots: 3, capacity: 50, trayCrates: 4, adCrates: 1, perCrate: 50 },
+  { figure: rocketTall(), voxel: 0.5, ammo: 140, slots: 3, capacity: 50, trayCrates: 4, adCrates: 1, perCrate: 50 },
 ];
 const G = -2.7;
 const PLATFORM_R = 3.0;
-const VOXEL = 0.64;
-const BLAST_R = 2 * (VOXEL + 0.003) + 0.01;
+let VOXEL = 0.5;
+let BLAST_R = 2 * (VOXEL + 0.003) + 0.01;
 const SMALL_ISLAND = 6;
 const GROUP_FIXED = 2;
 const GROUP_LOOSE = 4;
@@ -26,13 +28,15 @@ const EXTRA_FALL = new CANNON.Vec3(0, -0.5 * 9, 0);
 const SHRED_Y = -0.9;
 const GRAVITY = -14;
 const BALL_R = 0.32;
-const VOX_STEP = VOXEL + 0.003;
+let VOX_STEP = VOXEL + 0.003;
 const TURN_SPEED = 0.35;
 const TURN_MULTS = [1, 2, 3];
 const BELT_TOP = G + 0.75;
-const BOX = { w: 1.45, h: 0.98, d: 1.18, z: 5.2, gap: 0.22 };
+const BOX = { w: 1.73, h: 1.17, d: 1.4, z: 5.2, gap: 0.26 };
 const ROW_EDGE = 0.94;
-const TRAY = { w: 1.2, h: 1.1, d: 1.2, gap: 0.28, z: 7.7 };
+const ROW_FLIP = -1;
+const TRAY = { w: 1.43, h: 1.31, d: 1.43, gap: 0.32, z: 7.7, drop: 0.35 };
+const TRAY_Y = G - TRAY.drop;
 const FRAME_HALF = 3.7;
 const CANNON_FIT = { domeW: 0.288, ringTop: 0.305, trayGap: 0.312 };
 const IDLE_PITCH = 0.05;
@@ -42,17 +46,46 @@ const BALL_POP = { scale: 0.8, time: 0.1 };
 const TRAIL = { every: 0.007, size: 0.75, life: 0.14, opacity: 0.6 };
 
 const $ = id => document.getElementById(id);
+
+const HAPTIC = { tap: 10, hit: 25, done: 35, crate: 20, ui: 8, lose: [60, 50, 60], win: [30, 40, 30, 40, 60], iosGap: 110 };
+const canVibrate = typeof navigator.vibrate === 'function';
+
+function iosTick() {
+  const label = document.createElement('label');
+  label.ariaHidden = 'true';
+  label.style.display = 'none';
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.setAttribute('switch', '');
+  label.appendChild(input);
+  document.head.appendChild(label);
+  label.click();
+  label.remove();
+}
+
+function haptic(pattern) {
+  if (canVibrate) {
+    try {
+      navigator.vibrate(pattern);
+    } catch {}
+    return;
+  }
+  const ticks = Array.isArray(pattern) ? Math.ceil(pattern.length / 2) : 1;
+  iosTick();
+  for (let i = 1; i < ticks; i++) setTimeout(iosTick, i * HAPTIC.iosGap);
+}
 const app = $('app');
 const labelsEl = $('labels');
 let turnMult = 1;
 const speedEl = $('speed');
 speedEl?.addEventListener('pointerdown', e => {
   e.stopPropagation();
+  haptic(HAPTIC.ui);
   turnMult = TURN_MULTS[(TURN_MULTS.indexOf(turnMult) + 1) % TURN_MULTS.length];
   speedEl.textContent = `x${turnMult}`;
 });
 const counterEl = $('counter') || app.appendChild(Object.assign(document.createElement('div'), { id: 'counter', innerHTML: '<div class="ico"></div><div class="cnt"></div>' }));
-counterEl.querySelector('.ico').innerHTML = crateSVG('#f0a43a', 100);
+counterEl.querySelector('.ico').innerHTML = binSVG(100);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setClearColor(0x000000, 0);
@@ -92,9 +125,44 @@ await loadModels();
 const cannon = buildCannon();
 scene.add(cannon);
 const trayMats = trayMaterials(-TRAY.h / 2, TRAY.h / 2 + 0.07);
+const CRATE_PAINT = { empty: 0xf7f7f4, emptyTrim: 0xd6d9df, wallK: 1.08, trimK: 0.82, time: 0.35, pop: 0.12 };
+const crateTarget = color => ({
+  wall: color == null ? new THREE.Color(CRATE_PAINT.empty) : new THREE.Color(PALETTE[color]).multiplyScalar(CRATE_PAINT.wallK),
+  trim: color == null ? new THREE.Color(CRATE_PAINT.emptyTrim) : new THREE.Color(PALETTE[color]).multiplyScalar(CRATE_PAINT.trimK),
+});
+
+function crateSkin(t) {
+  t.skin ??= { wall: std(CRATE_PAINT.empty, { roughness: 0.55 }), trim: std(CRATE_PAINT.emptyTrim, { roughness: 0.5 }) };
+  t.box.walls.forEach(w => (w.material = t.skin.wall));
+  t.box.trims.forEach(x => (x.material = t.skin.trim));
+}
+
+function paintCrate(t, color) {
+  if (t.paintColor === color) return;
+  const first = t.paintColor === undefined;
+  t.paintColor = color;
+  const to = crateTarget(color);
+  if (first) {
+    t.skin.wall.color.copy(to.wall);
+    t.skin.trim.color.copy(to.trim);
+    return;
+  }
+  const from = { wall: t.skin.wall.color.clone(), trim: t.skin.trim.color.clone() };
+  t.paintKey ??= {};
+  tween(CRATE_PAINT.time, u => {
+    const k = easeOut(u);
+    t.skin.wall.color.copy(from.wall).lerp(to.wall, k);
+    t.skin.trim.color.copy(from.trim).lerp(to.trim, k);
+  }, () => {
+    t.skin.wall.color.copy(to.wall);
+    t.skin.trim.color.copy(to.trim);
+  }, t.paintKey);
+  if (color != null) pulse(t, CRATE_PAINT.pop);
+}
 let conveyor = null;
 const { group: dispenser, dims: DISPENSER } = buildDispenser({ k: Math.max(BOX.h / DISPENSER_DOOR.h, BOX.d / DISPENSER_DOOR.d), doorY: BELT_TOP });
 dispenser.position.z = BOX.z;
+dispenser.scale.x = ROW_FLIP;
 scene.add(dispenser);
 
 
@@ -146,7 +214,7 @@ function chamferBox(size, bevel) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
   return g;
 }
-const voxelGeo = chamferBox(VOXEL, 0.07);
+const voxelGeo = chamferBox(VOXEL, VOXEL * 0.11);
 const ballGeo = new THREE.SphereGeometry(0.32, 24, 16);
 const ballMat = std(0xf4f4f4, { roughness: 0.3 });
 const glowTex = (() => {
@@ -225,12 +293,13 @@ function muzzleBlast(start, dir) {
 }
 
 function impactFx(center) {
+  haptic(HAPTIC.hit);
   hitStop = 0.07;
   shake = Math.max(shake, 0.32);
 }
 
 const crumbGeo = new THREE.BoxGeometry(0.09, 0.09, 0.09);
-const CRUMBS_PER_VOXEL = 4;
+const CRUMBS_PER_VOXEL = 2;
 const SWARM_CAP = 3000;
 const swarmColor = new THREE.Color();
 
@@ -277,6 +346,29 @@ let sorter = null;
 let state = 'play';
 let lastShot = 0;
 let shots = 0;
+let ammo = 0;
+const SIGN_FIT = { x: 0.15, width: 0.11, boardUp: 0.27 };
+const sign = buildSign();
+sign.pulse = 1;
+sign.wobble = 0;
+const signKey = {};
+scene.add(sign.group);
+
+function renderAmmo(bump) {
+  drawSignNumber(sign, ammo, ammo > 0 ? '#6b3a14' : '#e5482d');
+  if (bump) tween(0.22, u => (sign.pulse = 1 + Math.sin(u * Math.PI) * 0.1), () => (sign.pulse = 1), signKey);
+}
+
+function shakeSign() {
+  tween(0.4, u => (sign.wobble = Math.sin(u * Math.PI * 5) * 0.12 * (1 - u)), () => (sign.wobble = 0), signKey);
+}
+
+function checkOutOfBalls() {
+  if (state !== 'play' || ammo > 0 || balls.length || pendingShots.length || loose.length || !items.some(o => o.fixed)) return;
+  state = 'lose';
+  haptic(HAPTIC.lose);
+  setTimeout(() => state === 'lose' && showOverlay('Out of balls!', 'The figure is still standing', 'Retry', () => loadLevel(level), { label: `+${REVIVE_BALLS} balls`, fn: reviveBalls }), 500);
+}
 let agitation = 0;
 let turnAngle = 0;
 let turnTarget = 0;
@@ -297,23 +389,23 @@ const easeOut = t => 1 - (1 - t) ** 3;
 const easeIn = t => t * t * t;
 const easeBack = t => 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2;
 
-const LOOSE_PIECES = 8;
+const PIECE_OFFSETS = [[0, 0, 0]];
+const LOOSE_PIECES = PIECE_OFFSETS.length;
 
 function splitVoxelGeo() {
-  const parts = OCTANTS.map(d => voxelGeo.clone().scale(SPLIT.scale, SPLIT.scale, SPLIT.scale).translate((d[0] * VOXEL) / 4, (d[1] * VOXEL) / 4, (d[2] * VOXEL) / 4));
+  const parts = PIECE_OFFSETS.map(d => voxelGeo.clone().scale(SPLIT.scale, SPLIT.scale, SPLIT.scale).translate((d[0] * VOXEL) / 4, (d[1] * VOXEL) / 4, (d[2] * VOXEL) / 4));
   return mergeGeometries(parts);
 }
 
-const SPLIT = { pieces: LOOSE_PIECES, scale: 0.47, end: 0.42, splay: 3, stagger: 0.025 };
+const SPLIT = { pieces: LOOSE_PIECES, scale: 0.94, end: 0.8, splay: 3, stagger: 0.025 };
 const OCTANTS = [[-1, -1, -1], [1, -1, 1], [-1, 1, 1], [1, 1, -1], [1, -1, -1], [-1, -1, 1], [-1, 1, -1], [1, 1, 1]];
 
-const MAX_VOX = 400;
+const MAX_VOX = 1000;
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 const voxMat = std(0xffffff, { roughness: 0.42 });
 const towerGroup = new THREE.Group();
 scene.add(towerGroup);
 const HIDDEN = new THREE.Matrix4().compose(new THREE.Vector3(0, -1000, 0), new THREE.Quaternion(), new THREE.Vector3(1e-3, 1e-3, 1e-3));
-const LOOSE_SPREAD = { max: 0.8, time: 0.18 };
 const makeInst = (parent, cap = MAX_VOX, geo = voxelGeo) => {
   const m = new THREE.InstancedMesh(geo, voxMat, cap);
   m.castShadow = m.receiveShadow = true;
@@ -322,7 +414,8 @@ const makeInst = (parent, cap = MAX_VOX, geo = voxelGeo) => {
   parent.add(m);
   return m;
 };
-const fixedInst = makeInst(towerGroup, MAX_VOX, splitVoxelGeo());
+const blockGeo = splitVoxelGeo();
+const fixedInst = makeInst(towerGroup, MAX_VOX, blockGeo);
 const looseInst = makeInst(scene, MAX_VOX * LOOSE_PIECES);
 const voxMatrix = new THREE.Matrix4();
 const voxScale = new THREE.Vector3();
@@ -352,6 +445,23 @@ function makeItem(color, x, y, z, cell) {
 
 const cellKey = (x, y, z) => `${x},${y},${z}`;
 
+const PIECE_JITTER = { kick: 0.25, drift: 0.35, spin: 10 };
+const halfPiece = new CANNON.Vec3((VOXEL * SPLIT.scale) / 2, (VOXEL * SPLIT.scale) / 2, (VOXEL * SPLIT.scale) / 2);
+
+function setVoxelSize(size) {
+  const k = size / VOXEL;
+  if (Math.abs(k - 1) < 1e-6) return;
+  for (const g of [voxelGeo, blockGeo]) {
+    g.scale(k, k, k);
+    g.computeBoundingSphere();
+  }
+  halfVox.scale(k, halfVox);
+  halfPiece.scale(k, halfPiece);
+  VOXEL = size;
+  VOX_STEP = VOXEL + 0.003;
+  BLAST_R = 2 * VOX_STEP + 0.01;
+}
+
 function loosen(o, kick) {
   if (!o.fixed) {
     if (kick) o.body.applyImpulse(kick);
@@ -364,32 +474,41 @@ function loosen(o, kick) {
   towerBody.removeShape(o.shape);
   fixedInst.setMatrixAt(o.idx, HIDDEN);
   fixedInst.instanceMatrix.needsUpdate = true;
-  const b = new CANNON.Body({ mass: 0.5, material: physMat, linearDamping: 0.04, angularDamping: 0.08 });
-  b.addShape(new CANNON.Box(halfVox));
-  b.position.set(p.x, p.y, p.z);
-  b.quaternion.copy(towerBody.quaternion);
-  b.allowSleep = true;
-  b.sleepSpeedLimit = 0.25;
-  b.sleepTimeLimit = 0.35;
-  b.angularVelocity.set((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
-  b.collisionFilterGroup = GROUP_LOOSE;
-  if (kick) {
-    b.collisionFilterMask = ~(GROUP_FIXED | GROUP_LOOSE);
-    o.ghost = GHOST_TIME;
+  items.splice(items.indexOf(o), 1);
+  const tq = towerBody.quaternion;
+  const q = new THREE.Quaternion(tq.x, tq.y, tq.z, tq.w);
+  const rnd = a => (Math.random() - 0.5) * 2 * a;
+  for (const d of PIECE_OFFSETS) {
+    const off = new THREE.Vector3(d[0], d[1], d[2]).multiplyScalar(VOXEL / 4).applyQuaternion(q);
+    const b = new CANNON.Body({ mass: 0.5, material: physMat, linearDamping: 0.04, angularDamping: 0.08 });
+    b.addShape(new CANNON.Box(halfPiece));
+    b.position.set(p.x + off.x, p.y + off.y, p.z + off.z);
+    b.quaternion.copy(tq);
+    b.allowSleep = true;
+    b.sleepSpeedLimit = 0.25;
+    b.sleepTimeLimit = 0.35;
+    b.angularVelocity.set(rnd(PIECE_JITTER.spin), rnd(PIECE_JITTER.spin), rnd(PIECE_JITTER.spin));
+    b.velocity.set(off.x * PIECE_JITTER.drift * 4 + rnd(PIECE_JITTER.drift), rnd(PIECE_JITTER.drift), off.z * PIECE_JITTER.drift * 4 + rnd(PIECE_JITTER.drift));
+    b.collisionFilterGroup = GROUP_LOOSE;
+    b.collisionFilterMask = GROUP_FIXED;
+    const piece = { color: o.color, fixed: false, s: 1, body: b, lidx: looseNext++ };
+    if (kick) {
+      b.collisionFilterMask = ~(GROUP_FIXED | GROUP_LOOSE);
+      piece.ghost = GHOST_TIME;
+    }
+    b.voxel = piece;
+    looseInst.setColorAt(piece.lidx, voxColor.set(PALETTE[o.color]));
+    world.addBody(b);
+    items.push(piece);
+    loose.push(piece);
+    syncItem(piece);
+    if (kick) {
+      const f = 1 + rnd(PIECE_JITTER.kick);
+      b.applyImpulse(new CANNON.Vec3(kick.x * f + rnd(PIECE_JITTER.kick), kick.y * f, kick.z * f + rnd(PIECE_JITTER.kick)));
+    }
   }
-  b.voxel = o;
-  o.lidx = looseNext++ * LOOSE_PIECES;
-  o.born = clock;
-  o.oct = Math.floor(Math.random() * OCTANTS.length);
-  looseInst.count = looseNext * LOOSE_PIECES;
-  voxColor.set(PALETTE[o.color]);
-  for (let k = 0; k < LOOSE_PIECES; k++) looseInst.setColorAt(o.lidx + k, voxColor);
+  looseInst.count = looseNext;
   looseInst.instanceColor.needsUpdate = true;
-  world.addBody(b);
-  o.body = b;
-  loose.push(o);
-  syncItem(o);
-  if (kick) b.applyImpulse(kick);
 }
 
 const DIRS6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
@@ -472,12 +591,16 @@ function explode(center) {
       ix *= MAX_SIDE_KICK / ih;
       iz *= MAX_SIDE_KICK / ih;
     }
+    const wasFixed = o.fixed;
     loosen(o, new CANNON.Vec3(ix, Math.max(0, dir.y) * k * 0.5 + 0.45 + Math.random() * 0.3, iz));
-    popVoxel(o);
+    if (!wasFixed) {
+      popVoxel(o);
+      continue;
+    }
     for (let i = 0; i < CRUMBS_PER_VOXEL; i++) {
       const m = new THREE.Object3D();
       m.userData.color = o.color;
-      m.position.copy(o.body.position);
+      m.position.copy(p);
       m.position.x += (Math.random() - 0.5) * VOXEL * 0.6;
       m.position.y += (Math.random() - 0.5) * VOXEL * 0.6;
       m.position.z += (Math.random() - 0.5) * VOXEL * 0.6;
@@ -498,23 +621,12 @@ function popVoxel(o) {
 let shake = 0;
 const shakeOff = new THREE.Vector3();
 
-const pieceOff = new THREE.Vector3();
-
-function looseSpread(o) {
-  return 1 + LOOSE_SPREAD.max * Math.min(1, (clock - o.born) / LOOSE_SPREAD.time);
-}
-
 function syncItem(o) {
   const bq = o.body.quaternion;
   voxQuat.set(bq.x, bq.y, bq.z, bq.w);
   voxScale.setScalar(o.s * SPLIT.scale);
-  const spread = (VOXEL / 4) * looseSpread(o);
-  for (let k = 0; k < LOOSE_PIECES; k++) {
-    const c = OCTANTS[(o.oct + k) % OCTANTS.length];
-    pieceOff.set(c[0], c[1], c[2]).multiplyScalar(spread).applyQuaternion(voxQuat);
-    voxMatrix.compose(voxPos.copy(o.body.position).add(pieceOff), voxQuat, voxScale);
-    looseInst.setMatrixAt(o.lidx + k, voxMatrix);
-  }
+  voxMatrix.compose(voxPos.copy(o.body.position), voxQuat, voxScale);
+  looseInst.setMatrixAt(o.lidx, voxMatrix);
   looseInst.instanceMatrix.needsUpdate = true;
 }
 
@@ -568,20 +680,20 @@ function roundRect(g, x, y, w, h, r) {
 }
 
 function drawPlaque(pl, count, cap, segs, bar = true) {
-  const key = `${count}/${cap}|${bar ? segs.map(q => q.c + q.w.toFixed(3)).join(',') : '-'}|${document.fonts.check('900 58px Nunito')}`;
+  const key = `${count}/${cap}|${bar ? segs.map(q => q.c + q.w.toFixed(3)).join(',') : '-'}|${document.fonts.check('900 72px Nunito')}`;
   if (key === pl.key) return;
   pl.key = key;
   const g = pl.cv.getContext('2d');
   g.clearRect(0, 0, PLAQUE.w, PLAQUE.h);
-  const pw = 184;
+  const pw = 224;
   const x0 = (PLAQUE.w - pw) / 2;
   g.save();
-  if (!bar) g.translate(0, 26);
-  roundRect(g, x0, 6, pw, 82, 24);
+  if (!bar) g.translate(0, 21);
+  roundRect(g, x0, 6, pw, 96, 28);
   g.fillStyle = 'rgba(0,0,0,0.25)';
   g.fill();
-  roundRect(g, x0 + 2, 2, pw - 4, 80, 22);
-  const grad = g.createLinearGradient(0, 0, 0, 84);
+  roundRect(g, x0 + 2, 2, pw - 4, 94, 26);
+  const grad = g.createLinearGradient(0, 0, 0, 98);
   grad.addColorStop(0, '#fffaf0');
   grad.addColorStop(1, '#f3e3c6');
   g.fillStyle = grad;
@@ -589,11 +701,11 @@ function drawPlaque(pl, count, cap, segs, bar = true) {
   g.lineWidth = 4;
   g.strokeStyle = '#c9ab7c';
   g.stroke();
-  g.font = '900 58px Nunito, "Arial Rounded MT Bold", sans-serif';
+  g.font = '900 72px Nunito, "Arial Rounded MT Bold", sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = '#3d2a1a';
-  g.fillText(`${count}/${cap}`, PLAQUE.w / 2, 46);
+  g.fillText(`${count}/${cap}`, PLAQUE.w / 2, 53);
   g.restore();
   if (!bar) {
     pl.tex.needsUpdate = true;
@@ -670,12 +782,14 @@ function lockCrate(t) {
 }
 
 function unlockCrate(t) {
+  haptic(HAPTIC.crate);
   t.locked = false;
-  t.box.walls.forEach(w => (w.material = trayMats.wall));
-  t.box.trims.forEach(m => (m.material = trayMats.trim));
+  crateSkin(t);
+  t.paintColor = undefined;
+  paintCrate(t, null);
   t.plaque.key = '';
   openCrates++;
-  sorter.setBufferSize(openCrates * levelCfg.perCrate);
+  sorter.setCrates(openCrates);
   render(snapNow);
   pulse(t, 0.18);
 }
@@ -690,7 +804,7 @@ function lockedCrateAt(x, y) {
   return locked.find(t => { let o = hit.object; while (o && o !== t.box.group) o = o.parent; return !!o; });
 }
 
-const QUEUE = { w: 340, h: 204, lift: 0.015, inset: 0.9 };
+const QUEUE = { w: 340, h: 204, lift: 0.015, inset: 0.9, scale: 1 };
 const crateIcons = new Map();
 let queuePanel = null;
 
@@ -714,6 +828,7 @@ function makeQueuePanel() {
   const w = DISPENSER.plateHalf * 2;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, w * DISPENSER.plateAspect), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
   mesh.position.set(DISPENSER.plateX, DISPENSER.plateY, DISPENSER.front + QUEUE.lift);
+  mesh.scale.set(ROW_FLIP * QUEUE.scale, QUEUE.scale, 1);
   dispenser.add(mesh);
   return { mesh, cv, tex, key: '' };
 }
@@ -721,7 +836,7 @@ function makeQueuePanel() {
 function drawQueue(queue, force = false) {
   queuePanel ??= makeQueuePanel();
   const next = queue.slice(0, 2);
-  const key = `${next.join(',')}|${queue.length}|${document.fonts.check('900 44px Nunito')}`;
+  const key = `${next.join(',')}|${queue.length > 0}`;
   if (!force && key === queuePanel.key) return;
   queuePanel.key = key;
   const g = queuePanel.cv.getContext('2d');
@@ -733,29 +848,22 @@ function drawQueue(queue, force = false) {
   g.scale(QUEUE.inset, QUEUE.inset);
   g.translate(-W / 2, -H / 2);
   g.globalAlpha = queue.length ? 1 : 0.55;
-  const cell = 104;
+  const cell = 140;
   const gap = 20;
-  const moreW = 70;
-  const total = next.length * cell + Math.max(0, next.length - 1) * gap + (queue.length > 2 ? gap + moreW : 0);
+  const total = next.length * cell + Math.max(0, next.length - 1) * gap;
   let x = (W - total) / 2;
   const y = (H - cell) / 2;
-  for (const c of next) {
-    roundRect(g, x, y, cell, cell, 20);
+  const order = ROW_FLIP < 0 ? [...next].reverse() : next;
+  for (const c of order) {
+    roundRect(g, x, y, cell, cell, 24);
     g.fillStyle = '#ffffff';
     g.fill();
     g.lineWidth = 6;
     g.strokeStyle = '#a7afbb';
     g.stroke();
     const img = crateIcon(CSS[c]);
-    if (img.complete && img.naturalWidth) g.drawImage(img, x + 12, y + 12, cell - 24, cell - 24);
+    if (img.complete && img.naturalWidth) g.drawImage(img, x + 14, y + 14, cell - 28, cell - 28);
     x += cell + gap;
-  }
-  if (queue.length > 2) {
-    g.font = '900 44px Nunito, "Arial Rounded MT Bold", sans-serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillStyle = '#6b4a2e';
-    g.fillText(`+${queue.length - 2}`, x + moreW / 2, H / 2 + 2);
   }
   g.restore();
   queuePanel.tex.needsUpdate = true;
@@ -779,12 +887,15 @@ function snapshotPlaque(group) {
 function buildSlots(n) {
   for (const s of slots) scene.remove(s.box.group);
   slots = [];
-  const { xs, panelX } = slotLayout(n);
+  const layout = slotLayout(n);
+  const xs = layout.xs.map(x => x * ROW_FLIP);
+  const panelX = layout.panelX * ROW_FLIP;
   slotXs = xs;
   queueLayout = { x: panelX, w: DISPENSER.w };
   dispenser.position.x = panelX;
   if (conveyor) scene.remove(conveyor.group);
-  conveyor = buildConveyor({ x0: xs[0] - BOX.w / 2 - 0.45, x1: panelX - DISPENSER.w / 2 + 0.5, z: BOX.z, top: BELT_TOP, depth: BOX.d + 0.2, ground: G });
+  conveyor = buildConveyor({ x0: layout.xs[0] - BOX.w / 2 - 0.45, x1: layout.panelX - DISPENSER.w / 2 + 0.5, z: BOX.z, top: BELT_TOP, depth: BOX.d + 0.2, ground: G });
+  conveyor.group.scale.x = ROW_FLIP;
   scene.add(conveyor.group);
   xs.forEach((x, pos) => {
     const box = buildSortBox(BOX.w, BOX.h, BOX.d, 'color-bin');
@@ -804,15 +915,14 @@ function buildTray(n, open) {
   const step = TRAY.w + TRAY.gap;
   for (let i = 0; i < n; i++) {
     const box = buildSortBox(TRAY.w, TRAY.h, TRAY.d, 'crate-empty');
-    box.walls.forEach(w => (w.material = trayMats.wall));
-    box.trims.forEach(m => (m.material = trayMats.trim));
     box.pile.visible = false;
     box.pile.material = trayPileMat;
     const plaque = makePlaque(box, TRAY.w, TRAY.d);
     const x = (i - (n - 1) / 2) * step;
-    box.group.position.set(x, G + TRAY.h / 2, TRAY.z);
+    box.group.position.set(x, TRAY_Y + TRAY.h / 2, TRAY.z);
     scene.add(box.group);
     const t = { box, plaque, x, scale: 1, locked: i >= open };
+    crateSkin(t);
     if (t.locked) lockCrate(t);
     tray.push(t);
   }
@@ -871,8 +981,9 @@ function loadLevel(n) {
   timeline = [];
   cursor = clock;
   clearLevel();
-  level = ((n % LEVELS.length) + LEVELS.length) % LEVELS.length;
+  level = Math.min(Math.max(0, n), LEVELS.length - 1);
   levelCfg = LEVELS[level];
+  setVoxelSize(levelCfg.voxel);
   turnTarget = 0;
   setTurn(0);
   towerBody = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, material: physMat });
@@ -890,12 +1001,14 @@ function loadLevel(n) {
   boxesDone.n = 0;
   boxesDone.total = boxes.length;
   renderCounter();
-  sorter = createSorter({ boxes, slots: levelCfg.slots, capacity: levelCfg.capacity, bufferSize: (levelCfg.trayCrates - (levelCfg.adCrates || 0)) * levelCfg.perCrate });
+  sorter = createSorter({ boxes, slots: levelCfg.slots, capacity: levelCfg.capacity, crates: levelCfg.trayCrates - (levelCfg.adCrates || 0), perCrate: levelCfg.perCrate });
   buildSlots(levelCfg.slots);
   buildTray(levelCfg.trayCrates, levelCfg.trayCrates - (levelCfg.adCrates || 0));
   resize();
   state = 'play';
   shots = 0;
+  ammo = levelCfg.ammo;
+  renderAmmo(false);
   $('overlay').classList.add('hidden');
   render(sorter.snap());
   slots.forEach(s => (s.fill = s.fillTarget));
@@ -912,14 +1025,16 @@ function render(snap) {
       drawAdPlaque(t.plaque);
       return;
     }
-    const cols = snap.buffer.slice(i * per, (i + 1) * per);
+    const crate = snap.crates[i] || { color: null, count: 0 };
+    paintCrate(t, crate.color);
+    const n = crate.count;
     const pile = t.box.pile;
-    pile.visible = cols.length > 0;
-    drawPlaque(t.plaque, cols.length, per, [], false);
-    if (!cols.length) return;
-    pile.position.y = -TRAY.h / 2 - 0.3 + (0.3 + (0.55 * cols.length) / per) * (TRAY.h - 0.12);
+    pile.visible = n > 0;
+    drawPlaque(t.plaque, n, per, [], false);
+    if (!n) return;
+    pile.position.y = -TRAY.h / 2 - 0.3 + (0.3 + (0.55 * n) / per) * (TRAY.h - 0.12);
     const tints = pile.userData.tints;
-    for (let k = 0; k < pile.count; k++) pile.setColorAt(k, tint.set(PALETTE[cols[k % cols.length]]).multiplyScalar(tints[k]));
+    for (let k = 0; k < pile.count; k++) pile.setColorAt(k, tint.set(PALETTE[crate.color]).multiplyScalar(tints[k]));
     pile.instanceColor.needsUpdate = true;
   });
 }
@@ -934,8 +1049,8 @@ function worldToApp(p) {
 
 const boxTop = s => new THREE.Vector3(s.x, BELT_TOP + BOX.h * 0.9, BOX.z);
 const trayTop = i => {
-  const t = tray[Math.min(tray.length - 1, Math.floor(i / levelCfg.perCrate))];
-  return new THREE.Vector3(t.x, G + TRAY.h * 0.9, TRAY.z);
+  const t = tray[Math.min(tray.length - 1, i)];
+  return new THREE.Vector3(t.x, TRAY_Y + TRAY.h * 0.9, TRAY.z);
 };
 
 function flyVoxel(color, legs, from = null) {
@@ -986,7 +1101,7 @@ function pulse(s, amt = 0.1) {
 const POUR_TIME = 0.5;
 const TRAY_LIFT = 0.2;
 const DRAIN_TIME = 0.22;
-const DRAIN_GAP = 0.005;
+const DRAIN_GAP = 0.012;
 let clock = 0;
 let timeline = [];
 let cursor = 0;
@@ -1032,6 +1147,7 @@ function slideTo(o, x, dur) {
 }
 
 function doneAnim(s) {
+  haptic(HAPTIC.done);
   tweens = tweens.filter(tw => tw.key !== s && tw.key !== s.pulseKey && tw.key !== s.slideKey);
   const g = s.box.group.clone();
   snapshotPlaque(g);
@@ -1098,8 +1214,8 @@ function schedule(events, landAt) {
       case 'buffer':
         t = at(t, () => {
           render(ev.snap);
-          pulse(tray[Math.floor(ev.index / levelCfg.perCrate)], 0.1);
-          if (ev.snap.buffer.length >= (openCrates - 1) * levelCfg.perCrate) trayShake = 0.35;
+          pulse(tray[ev.crate], 0.1);
+          if (ev.snap.crates.every(c => c.count > 0)) trayShake = 0.35;
         });
         break;
       case 'done':
@@ -1125,7 +1241,10 @@ function schedule(events, landAt) {
           render(ev.snap);
           trayShake = 0.35;
         }) + 0.6;
-        t = at(t, () => showOverlay('Out of space!', 'Storage is full', 'Retry', () => loadLevel(level)));
+        t = at(t, () => {
+          haptic(HAPTIC.lose);
+          showOverlay('Out of space!', 'Storage is full', 'Retry', () => loadLevel(level));
+        });
         break;
     }
   }
@@ -1135,31 +1254,48 @@ function schedule(events, landAt) {
 function checkWin() {
   if (state !== 'play' || items.length > 0 || !sorter.isComplete()) return;
   state = 'win';
+  haptic(HAPTIC.win);
   setTimeout(() => {
     if (state === 'win') showOverlay('Level Complete!', `Shots: ${shots}`, 'Next', () => loadLevel(level + 1));
   }, 400);
 }
 
-function showOverlay(title, text, btn, fn) {
+function showOverlay(title, text, btn, fn, ad = null) {
   $('ov-title').textContent = title;
   $('ov-text').textContent = text;
   const b = $('ov-btn');
   b.textContent = btn;
   b.onclick = fn;
+  const a = $('ov-ad');
+  a.classList.toggle('hidden', !ad);
+  if (ad) {
+    $('ov-ad-text').textContent = ad.label;
+    a.onclick = ad.fn;
+  }
   $('overlay').classList.remove('hidden');
+}
+
+const REVIVE_BALLS = 15;
+
+function reviveBalls() {
+  $('overlay').classList.add('hidden');
+  ammo += REVIVE_BALLS;
+  renderAmmo(true);
+  haptic(HAPTIC.crate);
+  state = 'play';
 }
 
 function shred(item) {
   world.removeBody(item.body);
-  for (let k = 0; k < LOOSE_PIECES; k++) looseInst.setMatrixAt(item.lidx + k, HIDDEN);
+  looseInst.setMatrixAt(item.lidx, HIDDEN);
   looseInst.instanceMatrix.needsUpdate = true;
   items.splice(items.indexOf(item), 1);
   loose.splice(loose.indexOf(item), 1);
   agitation = Math.max(agitation, 1.5);
   const bq = item.body.quaternion;
   const p = item.body.position;
-  const src = { color: item.color, from: new THREE.Vector3(p.x, p.y, p.z), q: new THREE.Quaternion(bq.x, bq.y, bq.z, bq.w), oct: item.oct, spread: looseSpread(item) };
-  for (let k = 0; k < LOOSE_PIECES; k++) deliver({ ...src, piece: k });
+  const src = { color: item.color, from: new THREE.Vector3(p.x, p.y, p.z), q: new THREE.Quaternion(bq.x, bq.y, bq.z, bq.w), spread: 0 };
+  deliver({ ...src, piece: 0 });
 }
 
 function deliver(src) {
@@ -1167,8 +1303,8 @@ function deliver(src) {
   const events = sorter.push(src.color);
   const first = events[0];
   if (first?.t === 'fill') launchTo(src, () => boxTop(slots[first.slot]));
-  else if (first?.t === 'buffer') launchTo(src, trayTop(first.index), TRAY_LIFT);
-  else if (first?.t === 'lose') launchTo(src, trayTop((openCrates * levelCfg.perCrate) >> 1), TRAY_LIFT);
+  else if (first?.t === 'buffer') launchTo(src, trayTop(first.crate), TRAY_LIFT);
+  else if (first?.t === 'lose') launchTo(src, trayTop(openCrates >> 1), TRAY_LIFT);
   if (sorter.lost) state = 'lose';
   schedule(events, clock + POUR_TIME);
 }
@@ -1256,7 +1392,7 @@ const arcTmp = new THREE.Vector3();
 
 function obstacleTop(x, z) {
   let top = -Infinity;
-  if (Math.abs(z - TRAY.z) < TRAY.d / 2 + 0.1) top = G + TRAY.h;
+  if (Math.abs(z - TRAY.z) < TRAY.d / 2 + 0.1) top = TRAY_Y + TRAY.h;
   if (Math.abs(z - BOX.z) < BOX.d / 2 + 0.2) {
     top = Math.max(top, BELT_TOP + BOX.h);
     if (Math.abs(x - dispenser.position.x) < DISPENSER.w / 2 + 0.45) top = Math.max(top, DISPENSER.top);
@@ -1272,7 +1408,7 @@ function coversRow(q, bins) {
   const sy = arcTmp.copy(q).project(camera).y;
   const r = arcTmp.copy(q).setY(q.y + BALL_R).project(camera).y - sy;
   const low = sy - r;
-  if (q.z < TRAY.z + TRAY.d / 2 + ARC.nearTray && low < screenTop(q.x, G + TRAY.h, TRAY.z - TRAY.d / 2)) return true;
+  if (q.z < TRAY.z + TRAY.d / 2 + ARC.nearTray && low < screenTop(q.x, TRAY_Y + TRAY.h, TRAY.z - TRAY.d / 2)) return true;
   if (bins && q.z < BOX.z + BOX.d / 2 + ARC.nearBins) {
     const inDisp = Math.abs(q.x - dispenser.position.x) < DISPENSER.w / 2 + 0.45;
     const h = inDisp ? DISPENSER.top : BELT_TOP + BOX.h;
@@ -1311,7 +1447,14 @@ function fire(target) {
   if (state !== 'play') return;
   const now = performance.now();
   if (now - lastShot < 260) return;
+  if (ammo <= 0) {
+    shakeSign();
+    return;
+  }
   lastShot = now;
+  ammo--;
+  renderAmmo(true);
+  haptic(HAPTIC.tap);
   aimAt(target, true);
   aim.pitch = aim.pitchT = IDLE_PITCH;
   applyAim();
@@ -1413,7 +1556,7 @@ addEventListener('keydown', e => {
 const CAM_LOOK = new THREE.Vector3(0, -0.4, 2.0);
 const CAM_DIR = new THREE.Vector3(0, 0.3, 1).normalize();
 const CAM_DIST = 19;
-const TOWER_TOP = new THREE.Vector3(0, Math.max(4.4, (Math.max(...LEVELS.flatMap(l => l.figure.map(v => v.y))) + 1) * VOX_STEP + 0.3), 0);
+const TOWER_TOP = new THREE.Vector3(0, Math.max(4.4, ...LEVELS.map(l => (Math.max(...l.figure.map(v => v.y)) + 1) * (l.voxel + 0.003) + 0.3)), 0);
 function resize() {
   const w = app.clientWidth;
   const h = app.clientHeight;
@@ -1447,10 +1590,10 @@ function resize() {
 }
 
 function alignRowRight() {
-  const right = new THREE.Vector3(dispenser.position.x + DISPENSER.w / 2, BELT_TOP, dispenser.position.z + DISPENSER.front);
-  const a = right.clone().project(camera).x;
-  const b = right.clone().setX(right.x + 1).project(camera).x;
-  const dx = (ROW_EDGE - a) / (b - a);
+  const edge = new THREE.Vector3(dispenser.position.x + (ROW_FLIP * DISPENSER.w) / 2, BELT_TOP, dispenser.position.z + DISPENSER.front);
+  const a = edge.clone().project(camera).x;
+  const b = edge.clone().setX(edge.x + 1).project(camera).x;
+  const dx = (ROW_FLIP * ROW_EDGE - a) / (b - a);
   if (Math.abs(dx) < 1e-3) return;
   slotXs = slotXs.map(x => x + dx);
   for (const s of slots) s.x += dx;
@@ -1494,6 +1637,23 @@ function placeCannon(w, h) {
   }
   const z = (lo + hi) / 2;
   measure(z, fitScale(z));
+  const placeSign = sz => {
+    const x0 = px(new THREE.Vector3(0, G, sz)).x;
+    const x1 = px(new THREE.Vector3(1, G, sz)).x;
+    const scale = (SIGN_FIT.width * w) / ((x1 - x0) * SIGN.w);
+    const x = (SIGN_FIT.x * w - x0) / (x1 - x0);
+    sign.group.position.set(x, G, sz);
+    sign.baseScale = scale;
+    return px(new THREE.Vector3(x, G + SIGN.boardY * scale, sz)).y;
+  };
+  let near = z;
+  let far = TRAY.z + TRAY.d;
+  for (let i = 0; i < 24; i++) {
+    const mid = (near + far) / 2;
+    if (placeSign(mid) > h - SIGN_FIT.boardUp * w) near = mid;
+    else far = mid;
+  }
+  placeSign((near + far) / 2);
   yaw.rotation.y = aim.yaw;
   pivot.rotation.x = -aim.pitch;
 }
@@ -1502,6 +1662,8 @@ resize();
 
 const tmpV = new THREE.Vector3();
 function placeOverlays(dt) {
+  sign.group.scale.setScalar((sign.baseScale || 1) * sign.pulse);
+  sign.group.rotation.z = sign.wobble;
   for (const s of slots) {
     const g = s.box.group;
     g.visible = s.visible && s.scale > 0.02;
@@ -1547,7 +1709,7 @@ function frame(t) {
 
   for (const o of loose) {
     syncItem(o);
-    if (o.ghost > 0 && (o.ghost -= dt) <= 0) o.body.collisionFilterMask = -1;
+    if (o.ghost > 0 && (o.ghost -= dt) <= 0) o.body.collisionFilterMask = GROUP_FIXED;
     if (!(o.ghost > 0)) o.body.applyForce(EXTRA_FALL);
     const p = o.body.position;
     const r = Math.hypot(p.x, p.z);
@@ -1577,6 +1739,7 @@ function frame(t) {
     }
   }
   if (!frozen) for (const o of [...loose]) if (o.stuck > 1 || o.body.position.y < SHRED_Y) shred(o);
+  checkOutOfBalls();
 
   updatePendingShots();
   updateBalls(dt);
@@ -1677,6 +1840,14 @@ window.smashGrind = {
   state: () => state,
   clock: () => clock,
   load: n => loadLevel(n),
+  cannonTone: t => setCannonTone(t),
+  ammo: n => {
+    if (n != null) {
+      ammo = n;
+      renderAmmo(false);
+    }
+    return ammo;
+  },
   snap: () => snapNow,
   slots: () => slots,
   slowmo: k => (timeScale = k),
@@ -1709,7 +1880,7 @@ loadLevel(0);
   for (const m of warmInst) m.count = 0;
   scene.remove(warm);
 }
-document.fonts.load('900 58px Nunito').then(() => snapNow && render(snapNow));
+document.fonts.load('900 72px Nunito').then(() => snapNow && render(snapNow));
 const shadowCasters = new Set([fixedInst, looseInst, cannon, flySwarm]);
 scene.traverse(m => {
   if (!m.isMesh) return;

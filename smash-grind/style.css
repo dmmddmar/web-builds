@@ -28,3 +28,10 @@ body { display: flex; align-items: center; justify-content: center; }
 #ov-text { font-size: 16px; margin-top: 8px; color: #7a5a3a; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 700; }
 .btn { margin-top: 18px; padding: 12px 40px; border: 3px solid #b8460f; border-radius: 18px; font: inherit; font-size: 24px; font-weight: 900; color: #fff; cursor: pointer; background: linear-gradient(#ffa246, #f2661b); box-shadow: inset 0 -4px 0 rgba(150,50,0,.4), 0 4px 0 rgba(0,0,0,.2); text-shadow: 0 2px 0 rgba(120,40,0,.5); }
 .btn:active { transform: translateY(2px); }
+#overlay .btn { display: flex; align-items: center; justify-content: center; gap: 10px; margin-left: auto; margin-right: auto; }
+.btn.hidden { display: none !important; }
+.btn.ad { width: 100%; border-color: #2b7a1c; background: linear-gradient(#8ff06a, #3faa2a); box-shadow: inset 0 -5px 0 rgba(0,80,0,.3), 0 4px 0 rgba(0,0,0,.2); text-shadow: 0 2px 0 rgba(0,80,0,.45); animation: adPulse 1s ease-in-out infinite; }
+.btn.ad:not(.hidden) + .btn { padding: 6px 18px; border: none; background: none; box-shadow: none; text-shadow: none; color: #9a7b5a; font-size: 18px; text-decoration: underline; margin-top: 10px; }
+.ad-play { width: 28px; height: 28px; display: block; }
+.ad-play svg { width: 100%; height: 100%; display: block; }
+@keyframes adPulse { 50% { transform: scale(1.05); } }

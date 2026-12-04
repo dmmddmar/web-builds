@@ -1,11 +1,15 @@
-export function createSorter({ boxes, slots, capacity, bufferSize }) {
-  const st = { active: [], queue: boxes.slice(), buffer: [], lost: false, bufferSize };
+export function createSorter({ boxes, slots, capacity, crates, perCrate }) {
+  const st = { active: [], queue: boxes.slice(), crates: [], lost: false, perCrate };
+  const setCrates = n => {
+    while (st.crates.length < n) st.crates.push({ color: null, count: 0 });
+  };
+  setCrates(crates);
   for (let i = 0; i < slots; i++) st.active.push(st.queue.length ? { color: st.queue.shift(), count: 0 } : null);
 
   const snap = () => ({
     active: st.active.map(b => (b ? { ...b } : null)),
     queue: st.queue.slice(),
-    buffer: st.buffer.slice(),
+    crates: st.crates.map(c => ({ ...c })),
     lost: st.lost,
   });
 
@@ -19,12 +23,14 @@ export function createSorter({ boxes, slots, capacity, bufferSize }) {
       }
       events.push({ t: 'enter', slot, color: st.active[slot].color, snap: snap() });
       const box = st.active[slot];
-      let idx = st.buffer.indexOf(box.color);
-      while (idx >= 0 && box.count < capacity) {
-        st.buffer.splice(idx, 1);
-        box.count++;
-        events.push({ t: 'drain', from: idx, slot, color: box.color, snap: snap() });
-        idx = st.buffer.indexOf(box.color);
+      for (let i = 0; i < st.crates.length && box.count < capacity; i++) {
+        const crate = st.crates[i];
+        while (crate.color === box.color && crate.count > 0 && box.count < capacity) {
+          crate.count--;
+          if (!crate.count) crate.color = null;
+          box.count++;
+          events.push({ t: 'drain', from: i, slot, color: box.color, snap: snap() });
+        }
       }
     }
   }
@@ -37,9 +43,14 @@ export function createSorter({ boxes, slots, capacity, bufferSize }) {
       st.active[slot].count++;
       events.push({ t: 'fill', slot, color, snap: snap() });
       cascade(slot, events);
-    } else if (st.buffer.length < st.bufferSize) {
-      st.buffer.push(color);
-      events.push({ t: 'buffer', index: st.buffer.length - 1, color, snap: snap() });
+      return events;
+    }
+    let crate = st.crates.findIndex(c => c.color === color && c.count < st.perCrate);
+    if (crate < 0) crate = st.crates.findIndex(c => c.count === 0);
+    if (crate >= 0) {
+      st.crates[crate].color = color;
+      st.crates[crate].count++;
+      events.push({ t: 'buffer', crate, color, snap: snap() });
     } else {
       st.lost = true;
       events.push({ t: 'lose', color, snap: snap() });
@@ -47,11 +58,9 @@ export function createSorter({ boxes, slots, capacity, bufferSize }) {
     return events;
   }
 
-  const isComplete = () => !st.lost && st.queue.length === 0 && st.buffer.length === 0 && st.active.every(b => b === null);
+  const isComplete = () => !st.lost && st.queue.length === 0 && st.crates.every(c => c.count === 0) && st.active.every(b => b === null);
 
-  const setBufferSize = n => (st.bufferSize = n);
-
-  return { push, snap, isComplete, setBufferSize, get lost() { return st.lost; } };
+  return { push, snap, isComplete, setCrates, get lost() { return st.lost; } };
 }
 
 export function mulberry32(seed) {
