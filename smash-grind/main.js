@@ -290,7 +290,6 @@ function muzzleBlast(start, dir) {
     const v = dir.clone().multiplyScalar(5 + Math.random() * 5).add(side);
     glow(at, { color: 0xffd35a, size: 0.45 + Math.random() * 0.3, life: 0.1 + Math.random() * 0.08, v });
   }
-  shake = Math.max(shake, 0.14);
 }
 
 const WAVE = { speed: 13, width: 0.8, scale: 0.4, push: 0.2, fade: 1.5, falloff: 2.2 };
@@ -335,7 +334,24 @@ function impactFx(center) {
   startWave(center);
   haptic(HAPTIC.hit);
   hitStop = 0.07;
-  shake = Math.max(shake, 0.32);
+  kickFigure(center);
+}
+
+const FIG_SHAKE = { amp: 0.16, freq: 22, decay: 7, tilt: 0.025 };
+const figShake = { t: 9, amp: 0, dir: new THREE.Vector3() };
+
+function kickFigure(center) {
+  const left = figShake.amp * Math.exp(-FIG_SHAKE.decay * figShake.t);
+  figShake.dir.set(-center.x * 0.15, 0, -1).normalize();
+  figShake.amp = Math.max(FIG_SHAKE.amp, left);
+  figShake.t = 0;
+}
+
+function updateFigureShake(dt) {
+  figShake.t += dt;
+  const k = figShake.amp * Math.exp(-FIG_SHAKE.decay * figShake.t) * Math.sin(FIG_SHAKE.freq * figShake.t);
+  towerGroup.position.copy(figShake.dir).multiplyScalar(k);
+  towerGroup.rotation.x = figShake.dir.z * k * FIG_SHAKE.tilt * 10;
 }
 
 const crumbGeo = new THREE.BoxGeometry(0.09, 0.09, 0.09);
@@ -658,8 +674,6 @@ function popVoxel(o) {
   tween(0.22, u => (o.s = 1 + Math.sin(u * Math.PI) * 0.35), () => (o.s = 1), key);
 }
 
-let shake = 0;
-const shakeOff = new THREE.Vector3();
 
 function syncItem(o) {
   const bq = o.body.quaternion;
@@ -1737,6 +1751,7 @@ function placeOverlays(dt) {
 
 let last = performance.now();
 let timeScale = 1;
+let manualClock = false;
 function frame(t) {
   let dt = Math.max(0, Math.min(0.05, (t - last) / 1000)) * timeScale;
   last = t;
@@ -1875,13 +1890,9 @@ function frame(t) {
   }
 
   placeOverlays(dt);
-  shake = Math.max(0, shake - dt);
-  const amp = shake * 0.5;
-  shakeOff.set((Math.random() - 0.5) * amp, (Math.random() - 0.5) * amp, 0);
-  camera.position.add(shakeOff);
+  updateFigureShake(dt);
   renderer.render(scene, camera);
-  camera.position.sub(shakeOff);
-  requestAnimationFrame(frame);
+  if (!manualClock) requestAnimationFrame(frame);
 }
 
 function toScreen(p) {
@@ -1907,6 +1918,10 @@ window.smashGrind = {
   snap: () => snapNow,
   slots: () => slots,
   slowmo: k => (timeScale = k),
+  manual: () => {
+    manualClock = true;
+  },
+  step: ms => frame(last + ms),
   perf: () => ({ programs: renderer.info.programs?.length ?? 0, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, flyers: flyers.length, particles: particles.length, glows: glows.length, loose: loose.length, timeline: timeline.length, tweens: tweens.length }),
   balls: () => balls.map(b => ({ s: toScreen(b.mesh.position), p: b.mesh.position.toArray().map(v => +v.toFixed(2)) })),
   blastFront: () => {
