@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>ChainStrike</title>
+  <link rel="stylesheet" href="style.css?v=729d275">
+</head>
+<body>
+  <main id="app">
+    <canvas id="gl"></canvas>
+    <div class="vignette"></div>
+    <div class="screen-flash" id="screen-flash"></div>
+
+    <div class="hud">
+      <div class="pill coins"><i class="spr i-icon-coin"></i><b id="coins">0</b></div>
+      <div class="pill xp" id="xp"><i class="spr i-icon-gem"></i><b id="xp-lvl">1</b><div class="xpbar"><div class="fill"></div><span></span></div></div>
+      <div class="foe" id="foe">
+        <div class="hpbar enemy" id="enemy-bar"><div class="fill"></div><span></span></div>
+        <b class="foe-name" id="enemy-name"></b>
+        <div class="foe-row"><div class="pips" id="enemy-pips"></div><div class="statuses" id="enemy-status"></div></div>
+      </div>
+      <button class="pause-btn spr i-btn-pause" id="pause" aria-label="Пауза"></button>
+    </div>
+
+    <div class="foe-intent hidden" id="foe-intent"></div>
+    <div class="hpbar hero" id="hero-bar"><div class="fill"></div><span></span></div>
+    <div class="block-badge hidden" id="hero-block"><i class="spr i-icon-shield"></i><b></b></div>
+    <div class="hero-under" id="hero-under"><span class="hero-burn hidden" id="hero-burn"></span><span class="hero-elem fire hidden" id="hero-flames"></span><span class="hero-elem ice hidden" id="hero-frosts"></span><span class="hero-elem poison hidden" id="hero-poisons"></span><span class="hero-elem bolt hidden" id="hero-bolts"></span></div>
+    <button class="info-btn spr i-badge-info" id="hero-info" aria-label="Параметры героя"></button>
+
+    <div class="parapet"></div>
+    <section class="slot-ui" id="slot-ui">
+      <div class="scene" id="slot-scene">
+        <div class="tray"></div>
+        <div class="reel-window" id="reel-window"></div>
+        <div class="shifts" id="shifts"></div>
+        <button class="btn-spin" id="fight"><span class="label">конец<br>хода</span></button>
+        <button class="btn-pass" id="spin">
+          <span class="badges" id="spin-gems"></span>
+          <i class="label spr i-icon-refresh" aria-label="обновить"></i>
+        </button>
+        <button class="btn-tinder no" id="tinder-no"><span class="label">Мимо</span></button>
+        <button class="btn-tinder yes" id="tinder-yes"><span class="label">Нравится <b id="tinder-count"></b></span></button>
+        <svg class="chain" id="chain"></svg>
+        <div class="fill-layer" id="fill"></div>
+      </div>
+    </section>
+
+    <canvas class="tutor-dim" id="tutor-dim"></canvas>
+    <div class="combo hidden" id="combo"></div>
+    <div id="floats"></div>
+    <div class="tutor-hint hidden" id="tutor-hint"></div>
+    <div class="tutor-hint first-hint hidden" id="first-hint"></div>
+    <div class="tutor-hand hidden" id="tutor-hand"></div>
+    <button class="tutor-skip-hud spr i-btn-skip" id="tutor-skip-hud" aria-label="Пропустить обучение" title="Пропустить обучение"></button>
+
+    <div class="overlay hidden" id="hero-popup">
+      <div class="panel hero-panel">
+        <button class="close-btn spr i-btn-close" id="hero-close" aria-label="Закрыть"></button>
+        <h2>Герой</h2>
+        <ul class="stat-list">
+          <li><i class="spr i-heart-pink"></i><span>Здоровье</span><b id="info-hp"></b></li>
+          <li><i class="spr i-icon-sword"></i><span>Атака</span><b id="info-atk"></b></li>
+          <li><i class="spr i-icon-heart"></i><span>Лечение</span><b id="info-heal"></b></li>
+          <li><i class="spr i-icon-shield"></i><span>Защита</span><b id="info-def"></b></li>
+        </ul>
+        <p class="stat-note" id="info-note"></p>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="pause-popup">
+      <div class="panel pause-panel">
+        <h2>Пауза</h2>
+        <div class="settings">
+          <div class="seg-row" id="turn-mode">
+            <span>Режим хода</span>
+            <div class="seg">
+              <label><input type="radio" name="turn-mode" value="one"><b>1 ход</b></label>
+              <label><input type="radio" name="turn-mode" value="many"><b>много</b></label>
+            </div>
+          </div>
+          <div class="seg-row">
+            <span>Мерж</span>
+            <div class="seg">
+              <label><input type="radio" name="merge-mode" value="manual"><b>Ручной</b></label>
+              <label><input type="radio" name="merge-mode" value="tap"><b>Тап</b></label>
+            </div>
+          </div>
+          <label class="toggle"><span>Мерж от 2 клеток</span><input type="checkbox" data-opt="pair"><i></i></label>
+          <label class="toggle"><span>Поле 6×4</span><input type="checkbox" data-opt="wide"><i></i></label>
+          <label class="toggle"><span>Падение клеток</span><input type="checkbox" data-opt="fall"><i></i></label>
+          <label class="toggle"><span>Звук и вибрация</span><input type="checkbox" data-opt="sound"><i></i></label>
+          <label class="toggle"><span>Тряска камеры</span><input type="checkbox" data-opt="shake"><i></i></label>
+          <label class="toggle"><span>Стихийные мечи</span><input type="checkbox" data-opt="elements"><i></i></label>
+          <label class="toggle"><span>Прокрут столбца</span><input type="checkbox" data-opt="shifts"><i></i></label>
+          <label class="toggle"><span>Кристалл опыта</span><input type="checkbox" data-opt="gems"><i></i></label>
+          <label class="toggle"><span>Связующее звено</span><input type="checkbox" data-opt="links"><i></i></label>
+          <label class="toggle"><span>Красный череп</span><input type="checkbox" data-opt="skulls"><i></i></label>
+          <label class="toggle"><span>Жетон второго хода</span><input type="checkbox" data-opt="tokens"><i></i></label>
+          <label class="toggle"><span>Заряженная клетка</span><input type="checkbox" data-opt="charge"><i></i></label>
+          <label class="toggle"><span>Усиленный тайл 5+</span><input type="checkbox" data-opt="power"><i></i></label>
+          <label class="toggle"><span>Метка врага</span><input type="checkbox" data-opt="mark"><i></i></label>
+          <label class="toggle"><span>Клетка крита</span><input type="checkbox" data-opt="crit"><i></i></label>
+          <label class="toggle"><span>Стихийные клетки</span><input type="checkbox" data-opt="cells"><i></i></label>
+          <label class="toggle"><span>Поля из лайков</span><input type="checkbox" data-opt="liked"><i></i></label>
+        </div>
+        <button class="btn-restart go" id="resume">Продолжить</button>
+        <button class="btn-restart" id="pause-restart">Заново</button>
+        <button class="btn-restart tutor-skip" id="tutor-skip">Пропустить обучение</button>
+        <button class="btn-restart tutor-again" id="tutor-again">Обучение заново</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="revive-popup">
+      <div class="panel revive-panel">
+        <h2>Воскресить?</h2>
+        <p>Герой встанет с половиной HP, бой продолжится</p>
+        <button class="btn-restart go" id="revive-coins"><span></span></button>
+        <p class="revive-have" id="revive-have"></p>
+        <button class="btn-restart revive-ad" id="revive-ad"><i class="spr i-badge-video"></i><span></span></button>
+        <button class="btn-restart revive-giveup" id="revive-giveup">Сдаться</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="overlay">
+      <div class="panel">
+        <h2 id="overlay-title"></h2>
+        <p id="overlay-text"></p>
+        <button class="btn-restart" id="restart">Заново</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="dist/game.js?v=729d275"></script>
+</body>
+</html>
