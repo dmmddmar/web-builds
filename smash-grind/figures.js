@@ -186,7 +186,17 @@ export function duck() {
   return balanceColors([...cells.values()], 15);
 }
 
-function balanceColors(vox, unit) {
+export function importedFigure(level, unit = 50) {
+  const [w, , d] = level.size;
+  const out = [];
+  for (let i = 0; i < level.data.length; i += 4) {
+    const [x, y, z, color] = [...level.data.slice(i, i + 4)].map(ch => parseInt(ch, 36));
+    out.push({ x: x - (w - 1) / 2, y, z: z - (d - 1) / 2, color });
+  }
+  return balanceColors(out, unit);
+}
+
+export function balanceColors(vox, unit) {
   const filled = new Set(vox.map(v => `${v.x},${v.y},${v.z}`));
   const inner = new Set(vox.filter(v => [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].every(([a, b, c]) => filled.has(`${v.x + a},${v.y + b},${v.z + c}`))));
   const hidden = v => inner.has(v);

@@ -5,6 +5,12 @@ import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 
 export const PALETTE = [0xe8423f, 0x2f86ea, 0xf7c51e, 0x4cbf45, 0xa45ef0, 0xff8a1f];
 export const CSS = PALETTE.map(c => '#' + c.toString(16).padStart(6, '0'));
+export const BASE_PALETTE = [...PALETTE];
+
+export function setPalette(list) {
+  PALETTE.splice(0, PALETTE.length, ...list);
+  CSS.splice(0, CSS.length, ...PALETTE.map(c => '#' + c.toString(16).padStart(6, '0')));
+}
 
 const hex = (c, k = 1) => {
   const col = new THREE.Color(c);

@@ -1,20 +1,41 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
-import { createSorter, planBoxes } from './logic.js?v=1796390987';
-import { easyBlock, cylinder4, rocketTall } from './figures.js?v=1796390987';
+import { createSorter, planBoxes } from './logic.js?v=1796715191';
+import { easyBlock, cylinder4, rocketTall, importedFigure } from './figures.js?v=1796715191';
+import { IMPORTED_LEVELS } from './levels-data.js?v=1796715191';
 import {
-  PALETTE, CSS, std, makeEnvMap, loadModels,
+  PALETTE, BASE_PALETTE, setPalette, CSS, std, makeEnvMap, loadModels,
   buildConveyor,
   buildCannon, CANNON_DIMS, buildSortBox, boxMaterials,
   buildSign, drawSignNumber, SIGN, setCannonTone,
   buildFlask, flaskRadius, FLASK_SHAPE, NECK_BOTTOM,
-} from './art.js?v=1796390987';
+} from './art.js?v=1796715191';
 
+const FIGURE_FIT = { width: 7.2, height: 11, maxVoxel: 0.65, ammoPerVoxel: 0.19, voxelsPerStash: 8 };
+const BUILTIN_LEVELS = [
+  { name: 'heart', figure: easyBlock(), voxel: 0.65, ammo: 35, slots: 3, capacity: 50, stash: 100, stashAd: 50 },
+  { name: 'cylinder', figure: cylinder4(), voxel: 0.75, ammo: 65, slots: 3, capacity: 50, stash: 100, stashAd: 50 },
+  { name: 'rocket', figure: rocketTall(), voxel: 0.5, ammo: 140, slots: 3, capacity: 50, stash: 100, stashAd: 50 },
+].map(l => ({ ...l, palette: BASE_PALETTE }));
+const roundTo = (n, k) => Math.round(n / k) * k;
 const LEVELS = [
-  { figure: easyBlock(), voxel: 0.65, ammo: 35, slots: 3, capacity: 50, stash: 100, stashAd: 50 },
-  { figure: cylinder4(), voxel: 0.75, ammo: 65, slots: 3, capacity: 50, stash: 100, stashAd: 50 },
-  { figure: rocketTall(), voxel: 0.5, ammo: 140, slots: 3, capacity: 50, stash: 100, stashAd: 50 },
+  ...BUILTIN_LEVELS,
+  ...IMPORTED_LEVELS.map(l => {
+    const figure = importedFigure(l);
+    const [w, h, d] = l.size;
+    return {
+      name: l.name,
+      figure,
+      palette: l.colors.map(c => parseInt(c, 16)),
+      voxel: Math.min(FIGURE_FIT.maxVoxel, FIGURE_FIT.width / Math.max(w, d), FIGURE_FIT.height / h),
+      ammo: roundTo(figure.length * FIGURE_FIT.ammoPerVoxel, 5),
+      slots: 3,
+      capacity: 50,
+      stash: Math.max(100, roundTo(figure.length / FIGURE_FIT.voxelsPerStash, 25)),
+      stashAd: 50,
+    };
+  }),
 ];
 const G = -2.7;
 const PLATFORM_R = 3.0;
@@ -140,7 +161,15 @@ let backConveyor = null;
 let backRun = 0;
 
 
-const boxMats = PALETTE.map(c => boxMaterials(c));
+const boxMatCache = new Map();
+let boxMats = [];
+function useLevelPalette(list) {
+  setPalette(list);
+  boxMats = PALETTE.map(c => {
+    if (!boxMatCache.has(c)) boxMatCache.set(c, boxMaterials(c));
+    return boxMatCache.get(c);
+  });
+}
 function chamferBox(size, bevel) {
   const h = size / 2;
   const i = h - bevel;
@@ -444,7 +473,7 @@ function splitVoxelGeo() {
 
 const SPLIT = { pieces: LOOSE_PIECES, scale: 0.94, end: 0.8, splay: 3, stagger: 0.025 };
 
-const MAX_VOX = 1000;
+const MAX_VOX = 1300;
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 const voxMat = std(0xffffff, { roughness: 0.42, transparent: true, opacity: 1, depthWrite: true });
 const FIGURE_ORDER = 4.5;
@@ -1132,6 +1161,7 @@ function loadLevel(n) {
   clearLevel();
   level = Math.min(Math.max(0, n), LEVELS.length - 1);
   levelCfg = LEVELS[level];
+  useLevelPalette(levelCfg.palette);
   setVoxelSize(levelCfg.voxel);
   turnTarget = 0;
   setTurn(0);
@@ -2042,7 +2072,7 @@ window.smashGrind = {
   items: () => items.map(o => ({ p: posOf(o).toArray().map(v => +v.toFixed(2)), v: o.body ? +o.body.velocity.length().toFixed(2) : 0, sleep: o.body ? o.body.sleepState : -1, stuck: +(o.stuck || 0).toFixed(2), fixed: o.fixed })),
 };
 
-loadLevel(0);
+loadLevel(Number(new URLSearchParams(location.search).get("level")) || 0);
 {
   const warm = new THREE.Group();
   const ball = new THREE.Mesh(ballGeo, ballMat);
