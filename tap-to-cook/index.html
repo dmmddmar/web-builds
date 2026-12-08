@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#5b3418">
+<title>Tap to Cook</title>
+<link rel="preload" href="fonts/mplus-black.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body ontouchstart="">
+<div id="app">
+  <canvas id="gl"></canvas>
+  <div id="labels"></div>
+  <div id="hud">
+    <div id="topbar">
+      <div id="coinbar" class="coinbar"><img class="cb-coin" src="assets/ui/coin_shop.png" alt=""><span class="cb-val">0</span><button class="cb-plus" data-act="shop" aria-label="+"></button><span class="x2tag">×2</span></div>
+      <div id="storebar"><img src="assets/icons/storage_1.png" alt=""><span class="sb-val">0/30</span><div class="sb-full">ПОЛНО</div></div>
+    </div>
+    <button id="btnSettings" class="sq-settings" data-act="settings"></button>
+    <div id="offers">
+      <button id="btnBoost" class="offer offer-boost" data-act="boost"><span class="o-play"></span><b>×2</b><small>3 мин</small></button>
+      <button id="btnWater" class="offer offer-water" data-act="water"><span class="o-play"></span><img src="assets/icons/pan_fire.png" alt=""><small class="o-timer"></small></button>
+    </div>
+  </div>
+  <div id="tabbar">
+    <div class="zones">
+      <button class="tab tab-zone" data-tab="kitchen"><img src="assets/icons/tab_kitchen.png" alt="Кухня"><i class="badge"></i></button>
+      <button class="tab tab-zone" data-tab="hall"><img src="assets/icons/tab_hall.png" alt="Зал"><i class="badge"></i></button>
+    </div>
+    <button class="tab tab-upg" data-tab="upgrades"><img src="assets/ui/icon_recipe_book.png" alt="Улучшения"><i class="badge"></i></button>
+  </div>
+  <div id="fx"></div>
+  <div id="layer"></div>
+  <div id="tut"></div>
+  <div id="pointer"><div class="ph"><img src="assets/ui/hand_tut.png" alt=""></div></div>
+  <div id="ad"></div>
+  <div id="toast"></div>
+  <button id="btnDev" class="devbtn">DEV</button>
+  <div id="fps"></div>
+  <div id="loading"><img class="ld-art" src="assets/ui/keyart.jpg" alt=""><img class="ld-logo" src="assets/ui/logo.png" alt=""><div class="ld-bar"><i></i></div><div class="ld-text">Загрузка…</div></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
