@@ -2,26 +2,34 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="theme-color" content="#0f82ee">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Smash &amp; Grind</title>
-<link rel="stylesheet" href="style.css?v=1796715191">
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "cannon-es": "./vendor/cannon-es.js" } }</script>
+<link rel="preload" href="fonts/lilita-one-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1796731036">
 </head>
 <body>
 <div id="app">
+  <div id="loader"><div class="ld-logo"><span class="ld-a">Smash</span><span class="ld-amp">&amp;</span><span class="ld-b">Grind</span></div><div class="ld-bar"><i id="ldFill"></i></div></div>
   <div id="stage"></div>
   <div id="labels"></div>
-  <button id="speed" type="button">x1</button>
+  <div id="hud"><div id="lvl"><span class="rib" id="lvlRib"></span><b id="lvlNum"></b></div><button id="settingsBtn" class="rbtn hidden" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="3.3 3.3"/><circle cx="12" cy="12" r="6.7" fill="#fff"/><circle cx="12" cy="12" r="2.7" fill="#5a48e0"/></svg></button></div>
+  <button id="speed" class="rbtn" type="button">x1</button>
   <div id="tutor" class="hidden"><div class="ring"></div><div class="hand"><img src="assets/ui/hand.png" alt=""></div><div class="label">Tap to shoot!</div></div>
+  <canvas id="confetti" class="hidden"></canvas>
   <div id="overlay" class="hidden">
+    <div id="ov-rays"></div>
     <div class="panel">
-      <div id="ov-title"></div>
+      <div id="ov-stars"><i class="star"></i><i class="star"></i><i class="star"></i></div>
+      <div class="ribbon"><span id="ov-title"></span></div>
+      <div id="ov-icon"></div>
       <div id="ov-text"></div>
-      <button id="ov-ad" class="btn ad hidden" type="button"><span class="ad-play"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#fff"/><path d="M8 5.5 L14.5 10 L8 14.5 Z" fill="#3faa2a"/></svg></span><span id="ov-ad-text"></span></button>
+      <button id="ov-ad" class="btn ad hidden" type="button"><span class="ad-play"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#fff"/><path d="M8 5.5 L14.5 10 L8 14.5 Z" fill="#2fa52a"/></svg></span><span id="ov-ad-text"></span></button>
       <button id="ov-btn" class="btn"></button>
     </div>
   </div>
 </div>
-<script type="module" src="main.js?v=1796715191"></script>
+<script type="module" src="game.js?v=1796731036"></script>
 </body>
 </html>
