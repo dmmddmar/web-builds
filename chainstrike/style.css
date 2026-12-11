@@ -961,6 +961,7 @@ html, body {
 }
 .btn-tinder .label b { font-size: .8em; opacity: .9; }
 .btn-pass.via-ad { border-image-source: var(--ui-btn-blue); }
+.btn-pass.spent, .btn-pass.spent:disabled { border-image-source: var(--ui-btn-grey); filter: drop-shadow(0 calc(var(--u) * 6) 0 #0c2c7866); }
 .btn-pass .label {
   position: absolute;
   left: 50%;
