@@ -6,6 +6,7 @@
   --slot-h: calc(31% + calc(14 * var(--px)));
   --aw: min(100vw, 56.25dvh);
   --px: calc(var(--aw) / 390);
+  --foe-text-px: calc(.85 * var(--px));
   --vw: calc(var(--aw) / 100);
 }
 
@@ -434,6 +435,11 @@ html, body {
   max-width: min(calc(230 * var(--px)), calc(calc(60 * var(--vw)) - calc(70 * var(--px))));
   height: var(--h);
   padding: 0 calc(12 * var(--px)) 0 calc(7 * var(--px));
+}
+
+#app:not(.in-menu) .pill.coins {
+  transform: scale(.88);
+  transform-origin: left center;
 }
 
 .pill.coins.collecting, #app.in-menu:has(#main-menu:not(.hidden)) .hud .pill.coins {
@@ -1247,6 +1253,7 @@ dialog.panel {
   text-shadow: none;
   clip-path: inset(51% -.15em -.1em);
 }
+.dmgnum[data-lane^="enemy-"], .float.on-foe { --px: var(--foe-text-px); }
 .dmgnum {
   position: absolute;
   translate: -50% -50%;
@@ -1295,8 +1302,8 @@ dialog.panel {
   transform-origin: 50% 0;
   animation: element-banner 1.15s ease-out both;
 }
-.element-banner .word { width: clamp(calc(110 * var(--px)), 20dvh, calc(185 * var(--px))); }
-.element-banner b { position: relative; font-size: clamp(calc(17 * var(--px)), 2.5dvh, calc(22 * var(--px))); }
+.element-banner .word { width: clamp(calc(96 * var(--px)), 17dvh, calc(158 * var(--px))); }
+.element-banner b { position: relative; font-size: clamp(calc(16 * var(--px)), 2.2dvh, calc(19 * var(--px))); }
 @keyframes element-banner {
   from { scale: .58; opacity: 0; }
   12% { scale: 1.08; opacity: 1; }
@@ -1734,6 +1741,19 @@ dialog.panel {
   top: max(calc(12 * var(--px)), env(safe-area-inset-top));
   left: calc(12 * var(--px));
 }
+#story-sound {
+  position: absolute;
+  top: calc(max(calc(12 * var(--px)), env(safe-area-inset-top)) + calc(8 * var(--px)));
+  right: calc(12 * var(--px));
+  z-index: 8;
+  padding: calc(8 * var(--px)) calc(13 * var(--px));
+  border-radius: 100px;
+  background: #111636c9;
+  color: #fff;
+  font-size: calc(14 * var(--px));
+  font-weight: 700;
+  pointer-events: none;
+}
 .story-skip::after, .tutor-skip-hud::after { content: ''; position: absolute; inset: -8px; }
 .story-skip:active, .tutor-skip-hud:active { transform: translateY(calc(2 * var(--px))); filter: brightness(.92); }
 .story-skip.hidden, #app:not(.tutor) .tutor-skip-hud { display: none; }
@@ -1968,10 +1988,11 @@ dialog.panel {
 @keyframes goo-out { from { translate: 0 0; } to { translate: 0 calc(100% + calc(10 * var(--px))); } }
 
 .word { display: block; aspect-ratio: var(--ar, 2.4); background-size: contain; }
-.foe-banner .word { width: calc(150 * var(--px)); }
+.foe-banner .word { width: calc(150 * var(--foe-text-px)); }
 .finisher.knockout .word { width: 100%; }
-.finisher.heavy .word { width: min(calc(290 * var(--px)), calc(76 * var(--vw))); }
+.finisher.heavy .word { width: min(calc(240 * var(--px)), calc(63 * var(--vw))); }
 .float.word .word { width: calc(170 * var(--px)); }
+.float.word .i-w-boss { width: calc(170 * var(--foe-text-px)); }
 .float.word.big .word { width: calc(220 * var(--px)); }
 .float.word.lucky .word { width: calc(210 * var(--px)); }
 .lose-panel h2 { line-height: 0; margin: -46px 0 calc(4 * var(--px)); }
