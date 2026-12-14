@@ -1741,19 +1741,6 @@ dialog.panel {
   top: max(calc(12 * var(--px)), env(safe-area-inset-top));
   left: calc(12 * var(--px));
 }
-#story-sound {
-  position: absolute;
-  top: calc(max(calc(12 * var(--px)), env(safe-area-inset-top)) + calc(8 * var(--px)));
-  right: calc(12 * var(--px));
-  z-index: 8;
-  padding: calc(8 * var(--px)) calc(13 * var(--px));
-  border-radius: 100px;
-  background: #111636c9;
-  color: #fff;
-  font-size: calc(14 * var(--px));
-  font-weight: 700;
-  pointer-events: none;
-}
 .story-skip::after, .tutor-skip-hud::after { content: ''; position: absolute; inset: -8px; }
 .story-skip:active, .tutor-skip-hud:active { transform: translateY(calc(2 * var(--px))); filter: brightness(.92); }
 .story-skip.hidden, #app:not(.tutor) .tutor-skip-hud { display: none; }
@@ -2485,3 +2472,35 @@ dialog.panel {
   border-color: #fff68b;
   box-shadow: 0 0 calc(18 * var(--px)) #ffcb52b5, inset 0 calc(3 * var(--px)) #ffffff42;
 }
+
+.word.comic-word {
+  background-image: none;
+  aspect-ratio: 310 / 120;
+}
+.comic-word svg { display: block; width: 100%; }
+.comic-word text {
+  font: 900 60px var(--font);
+  text-anchor: middle;
+  stroke: #0c102b;
+  stroke-width: 9px;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+.comic-word:is(.i-w-failed, .i-w-boss, .i-w-critical) { --word-color: #ff5546; }
+.comic-word:is(.i-w-poisoned, .i-w-revived) { --word-color: #95ff53; }
+.comic-word:is(.i-w-frozen, .i-w-extra-turn) { --word-color: #64e6ff; }
+html:lang(ru) .settings select { min-width: 0; font-size: calc(14 * var(--px)); }
+html:lang(ru) .menu-level { padding-inline: calc(7 * var(--px)); gap: calc(7 * var(--px)); }
+html:lang(ru) .gear-header h2 { font-size: calc(30 * var(--px)); }
+html:lang(ru) .menu-gear span { font-size: calc(12 * var(--px)); }
+html:lang(ru) .up-title { font-size: calc(11 * var(--px)); }
+html:lang(ru) .up-card.free .up-price { font-size: calc(11.5 * var(--px)); }
+html:lang(ru) .btn-pass { font-size: calc(53 * var(--u)); }
+html:lang(ru) .loot-tile strong {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  font-size: calc(12.5 * var(--tile-unit));
+  line-height: 1;
+}
+html:lang(ru) #gear-name { font-size: calc(21 * var(--px)); }
