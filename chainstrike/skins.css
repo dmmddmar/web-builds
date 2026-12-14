@@ -105,9 +105,11 @@
 .styled .pause-btn::before {
   content: "";
   position: absolute;
-  inset: 30% 43%;
+  inset: 30% auto 30% calc(50% - 8 * var(--px));
+  width: calc(6 * var(--px));
+  background: white;
   border-radius: calc(2 * var(--px));
-  box-shadow: -5px 0 white, calc(5 * var(--px)) 0 white;
+  box-shadow: calc(10 * var(--px)) 0 white;
 }
 .styled .pause-btn { border-radius: min(calc(16 * var(--px)), var(--curve)); }
 .styled .seg input:checked + b { border-image: none; }

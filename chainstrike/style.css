@@ -1854,24 +1854,14 @@ dialog.panel {
   width: var(--tile);
   height: var(--tile);
 }
-.chain-lock, .lock-roll, .lock-burst.split::before, .lock-burst.split::after {
+.chain-lock, .lock-burst.split::before, .lock-burst.split::after {
   border-radius: var(--tile-radius);
   background: #617da3 var(--ui-chain-3) center / 104% no-repeat;
   box-shadow: inset 0 0 0 calc(var(--tile) * .027) #0b182c;
 }
-.tile:has(.lock-roll)::before {
-  display: none;
-}
-.chain-lock[data-hp="2"], .lock-roll[data-hp="2"] { background-image: var(--ui-chain-2); }
-.chain-lock[data-hp="1"], .lock-roll[data-hp="1"] { background-image: var(--ui-chain-1); }
-.cell-blocks.moving { visibility: hidden; }
-.lock-roll {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-}
-.reel-window:not(.moving) .lock-roll { visibility: hidden; }
+.chain-lock[data-hp="2"] { background-image: var(--ui-chain-2); }
+.chain-lock[data-hp="1"] { background-image: var(--ui-chain-1); }
+.reel-window:not(.moving) .tile:empty { visibility: hidden; }
 .chain-lock.struck { animation: lock-kick .3s ease-out; }
 @keyframes lock-kick {
   25% { transform: scale(.85) rotate(-7deg); }
