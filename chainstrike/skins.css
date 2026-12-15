@@ -209,6 +209,7 @@
 [data-ui="steel-cold"] .tile:has(.dot)::after,
 [data-ui="steel-cold"] .tile .glint { display: none; }
 [data-ui="steel-cold"] .tile .icon.spr {
+  --orb-pop: 1.1;
   width: 90%;
   height: 90%;
   margin: 0;

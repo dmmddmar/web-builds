@@ -36,7 +36,13 @@
     </div>
 
     <div class="foe-intent hidden" id="foe-intent"></div>
-    <div class="hpbar hero" id="hero-bar"><div class="lag"></div><div class="fill"></div><span></span></div>
+    <div class="hpbar hero" id="hero-bar">
+      <div class="lag"></div><div class="fill"></div><span></span>
+      <div class="regen" role="status">
+        <div class="regen-gain"><i class="spr i-icon-heart" aria-hidden="true"></i><b></b></div>
+        <small class="regen-hint"></small>
+      </div>
+    </div>
     <div class="block-badge hidden" id="hero-block"><i class="spr i-icon-shield"></i><b></b></div>
     <div class="hero-under" id="hero-under"><span class="hero-burn hidden" id="hero-burn"></span></div>
 
@@ -47,10 +53,25 @@
         <div class="tray"></div>
         <div class="reel-window" id="reel-window"></div>
         <div class="shifts" id="shifts"></div>
+        <button class="cell-info" id="cell-info" aria-label="Cell guide" aria-haspopup="dialog" aria-controls="cell-guide">
+          <span class="primary-action">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <circle cx="16" cy="7" r="4"/>
+              <path d="M12 13 Q11 13 11 15 V16 Q11 17 13 17 V24 H12 Q10 24 10 26 Q10 28 12 28 H21 Q23 28 23 26 Q23 24 21 24 H20 V15 Q20 13 18 13Z"/>
+            </svg>
+          </span>
+        </button>
         <button class="btn-spin" id="fight"><span class="label">end<br>turn</span></button>
         <button class="primary-action btn-pass" id="spin">
           <i class="spr i-badge-video" aria-hidden="true"></i>SPIN
         </button>
+        <div class="chain-cancel" id="chain-cancel" aria-hidden="true">
+          <svg viewBox="0 0 42 36" fill="none" stroke="currentColor" stroke-width="5.4" stroke-linecap="round">
+            <path d="M15 11h-5a7 7 0 0 0 0 14h1m16 0h5a7 7 0 0 0 0-14h-1M25 4l-8 28"/>
+          </svg>
+          <span>Drag here to cancel</span>
+          <span>Release to cancel</span>
+        </div>
         <button class="btn-tinder no" id="tinder-no"><span class="label">Nope</span></button>
         <button class="btn-tinder yes" id="tinder-yes"><span class="label">Like <b id="tinder-count"></b></span></button>
         <svg class="chain" id="chain"></svg>
@@ -64,10 +85,28 @@
       <canvas id="fill-fx" aria-hidden="true" hidden></canvas>
       <canvas id="coin-fx" aria-hidden="true" hidden></canvas>
     </div>
-    <div class="tutor-hint hidden" id="tutor-hint"></div>
+    <div class="tutor-hint hidden" id="tutor-hint">
+      <span></span>
+      <svg aria-hidden="true" viewBox="-16 0 32 100" preserveAspectRatio="none">
+        <g class="triangle" stroke="none">
+          <path fill="#091c4b" d="M-16 24 L0 100 16 24Z"/>
+          <path fill="#f2f8fe" d="M-15 18 L0 92 15 18Z"/>
+          <path fill="#01154f" d="M-12 8 L0 72 12 8Z"/>
+          <path fill="#002592" d="M-12 0 L0 63 12 0Z"/>
+        </g>
+      </svg>
+    </div>
     <div class="tutor-hint first-hint hidden" id="first-hint"></div>
     <div class="tutor-hand hidden" id="tutor-hand"></div>
     <button class="tutor-skip-hud spr i-btn-skip" id="tutor-skip-hud" aria-label="Skip tutorial" title="Skip tutorial"></button>
+
+    <dialog class="panel" id="cell-guide" aria-labelledby="cell-guide-title">
+      <header>
+        <h2 id="cell-guide-title">Cell guide</h2>
+        <button class="spr i-btn-close" id="cell-guide-close" aria-label="Close" autofocus></button>
+      </header>
+      <div id="cell-guide-list" tabindex="0"></div>
+    </dialog>
 
     <div class="overlay hidden" id="pause-popup">
       <div class="panel pause-panel" id="pause-main">
@@ -128,7 +167,7 @@
           <label class="toggle"><span>Red skull</span><input type="checkbox" data-opt="skulls"><i></i></label>
           <label class="toggle"><span>Extra turn token</span><input type="checkbox" data-opt="tokens"><i></i></label>
           <label class="toggle"><span>Charged cell</span><input type="checkbox" data-opt="charge"><i></i></label>
-          <label class="toggle"><span>Orbs ×2/×3/×4 from 4/6/8</span><input type="checkbox" data-opt="orbs"><i></i></label>
+          <label class="toggle"><span>Orbs ×3/×4/×5 from 4/5/6</span><input type="checkbox" data-opt="orbs"><i></i></label>
           <label class="toggle"><span>Enemy mark</span><input type="checkbox" data-opt="mark"><i></i></label>
           <label class="toggle"><span>Crit cell</span><input type="checkbox" data-opt="crit"><i></i></label>
           <label class="toggle"><span>Element cells</span><input type="checkbox" data-opt="cells"><i></i></label>
@@ -211,10 +250,13 @@
       </h2>
       <div class="win-reward">
         <div id="win-loot" aria-live="polite"></div>
-        <div class="win-amount" id="win-bonus"><span>Level bonus</span><i class="spr i-icon-coin"></i><b></b></div>
+        <div class="win-amount" id="win-bonus"><i class="spr i-icon-coin"></i><b></b></div>
         <button class="primary-action win-ad" id="win-ad">
-          <span class="win-multiplier"><i class="spr i-badge-video"></i><b></b></span>
-          <span class="win-amount"><i class="spr i-icon-coin"></i><b class="win-ad-sum"></b></span>
+          <span class="win-amount">
+            <span class="win-multiplier"><i class="spr i-icon-coin"></i><b></b></span>
+            <b class="win-ad-sum"></b>
+          </span>
+          <i class="spr i-badge-video"></i>
         </button>
         <button class="win-no" id="win-no">Collect</button>
       </div>
