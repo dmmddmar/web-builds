@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>ChainStrike</title>
+  <style>
+    @font-face {
+      font-family: "Rubik";
+      font-style: normal;
+      font-weight: 300 900;
+      font-display: block;
+      src: url("assets/rubik-1.woff2") format("woff2");
+    }
+    :root {
+      --aw: min(100vw, 56.25vh);
+      --px: calc(var(--aw) / 390);
+    }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #0b418d;
+    }
+    .loading {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      justify-content: center;
+      background: radial-gradient(ellipse at 50% 30%, #279eff, #0b418d 60%, #081c46);
+    }
+    .cover {
+      width: var(--aw);
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      padding-bottom: calc(2.8vh + env(safe-area-inset-bottom));
+      box-sizing: border-box;
+      background: linear-gradient(transparent 80%, #10113d33 88%, #070e36e6), url("assets/cover.webp") center / cover no-repeat;
+      box-shadow: 0 0 10vh #07123b80;
+      color: #fff;
+      font: 850 calc(20 * var(--px)) / 1 "Rubik", sans-serif;
+      text-align: center;
+    }
+    .status {
+      width: 65%;
+      -webkit-text-stroke: calc(4 * var(--px)) #111636;
+      paint-order: stroke fill;
+      text-shadow: 0 calc(3 * var(--px)) #111636;
+    }
+    .track {
+      height: calc(16 * var(--px));
+      margin-top: calc(8 * var(--px));
+      padding: calc(3 * var(--px));
+      box-sizing: border-box;
+      border-radius: 100px;
+      background: #101638;
+      box-shadow: 0 0 0 calc(1.5 * var(--px)) #fff, 0 calc(3 * var(--px)) calc(5 * var(--px)) #0c143a;
+    }
+    .fill {
+      width: 8%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(#fff9af, #ffdb2e 43%, #ffad09 55%, #ff8500);
+      box-shadow: 0 0 calc(5 * var(--px)) #ffb81288;
+      transition: width .15s ease;
+    }
+  </style>
+</head>
+<body>
+  <div class="loading">
+    <div class="cover">
+      <div class="status" role="status">
+        <span>Loading</span>
+        <div class="track" aria-hidden="true"><div class="fill" data-pf-fill></div></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

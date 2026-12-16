@@ -54,8 +54,6 @@
 
 .glass :is(#gl, #critical-fx) { height: max(100%, calc(100% - var(--slot-h) + var(--slot-drop))); }
 .glass .slot-ui {
-  -webkit-backdrop-filter: blur(calc(16 * var(--px)));
-  backdrop-filter: blur(calc(16 * var(--px)));
   --reflection: #96de3b9c;
 }
 .styled .slot-ui {
@@ -86,12 +84,12 @@
   background: var(--face-color);
   box-shadow: inset 0 -3px var(--bevel), inset 0 0 0 calc(1 * var(--px)) #112b4538;
 }
-.styled .tile:has(.dot)::before, .styled .tile:has(.dot)::after {
+.styled .tile.empty::before, .styled .tile.empty::after {
   -webkit-mask-image: none;
   mask-image: none;
 }
-.styled .tile:has(.dot)::before { height: 100%; background: #9dc3db99; }
-.styled .tile:has(.dot)::after {
+.styled .tile.empty::before { height: 100%; background: #9dc3db99; }
+.styled .tile.empty::after {
   border-image: none;
   background: radial-gradient(circle, #25496888 10%, transparent 12%);
 }
@@ -146,7 +144,7 @@
 }
 .styled .panel h2 { color: var(--info); }
 #frost { display: none; }
-.sample-glass .slot-ui { backdrop-filter: none; -webkit-backdrop-filter: none; }
+
 .sample-glass #frost {
   display: block;
   position: absolute;
@@ -200,13 +198,13 @@
   background: transparent;
   box-shadow: none;
 }
-[data-ui="steel-cold"] .tile:has(.dot)::before {
+[data-ui="steel-cold"] .tile.empty::before {
   background: var(--ui-castle) center / 100% 100% no-repeat;
   inset: -2%;
   height: auto;
   border-radius: 3%;
 }
-[data-ui="steel-cold"] .tile:has(.dot)::after,
+[data-ui="steel-cold"] .tile.empty::after,
 [data-ui="steel-cold"] .tile .glint { display: none; }
 [data-ui="steel-cold"] .tile .icon.spr {
   --orb-pop: 1.1;
