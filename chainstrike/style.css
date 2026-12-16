@@ -1800,7 +1800,7 @@ dialog.panel {
   background: linear-gradient(#0b163800 0%, #0b163800 45%, #0b163899 100%);
 }
 .main-menu.hidden { display: none; }
-#app.in-menu :is(.hud, .hpbar.hero, .block-badge, .hero-under, .foe-intent, .tutor-skip-hud) { visibility: hidden; }
+#app.in-menu :is(.hud, .hpbar.hero, .block-badge, .hero-under, .foe-intent) { visibility: hidden; }
 .menu-bottom { display: flex; flex-direction: column; align-items: center; gap: min(calc(14 * var(--px)), 1.8vh); width: 100%; }
 .menu-cards { display: flex; gap: calc(12 * var(--px)); justify-content: space-between; align-self: stretch; padding: 0 calc(14 * var(--px)); margin-bottom: calc(-46 * var(--px)); }
 .up-card {
@@ -2094,8 +2094,8 @@ dialog.panel {
   from { filter: brightness(1); }
   to { filter: brightness(1.25) drop-shadow(0 0 calc(var(--u) * 18) #ffe46a); }
 }
-#app:not(.tutor) .tutor-skip, #app.tutor .tutor-again { display: none; }
-.pause-panel .tutor-skip, .pause-panel .tutor-again { font-size: calc(16 * var(--px)); padding: calc(7 * var(--px)) calc(14 * var(--px)) calc(10 * var(--px)); border-image-source: var(--ui-btn-grey); }
+#app.tutor .tutor-again { display: none; }
+.pause-panel .tutor-again { font-size: calc(16 * var(--px)); padding: calc(7 * var(--px)) calc(14 * var(--px)) calc(10 * var(--px)); border-image-source: var(--ui-btn-grey); }
 .pause-panel input:disabled + i, .pause-panel input:disabled + b { opacity: .4; }
 
 #loading { --loading-art: url("assets/cover.webp"); }
@@ -2221,27 +2221,6 @@ dialog.panel {
   font-size: calc(32 * var(--px));
 }
 #kitten-choice button:active, #kitten-choice label:active span { scale: .96; }
-
-.story-skip, .tutor-skip-hud {
-  position: absolute;
-  top: calc(max(calc(5 * var(--px)), var(--safe-top, env(safe-area-inset-top))) + calc(44 * var(--px)) + calc(6 * var(--px)));
-  left: calc(6 * var(--px));
-  width: calc(50 * var(--px));
-  height: calc(48 * var(--px));
-  padding: 0;
-  border: 0;
-  background-color: transparent;
-  z-index: 8;
-  cursor: pointer;
-  pointer-events: auto;
-}
-.story-skip {
-  top: max(calc(12 * var(--px)), var(--safe-top, env(safe-area-inset-top)));
-  left: calc(12 * var(--px));
-}
-.story-skip::after, .tutor-skip-hud::after { content: ''; position: absolute; inset: -8px; }
-.story-skip:active, .tutor-skip-hud:active { transform: translateY(calc(2 * var(--px))); filter: brightness(.92); }
-.story-skip.hidden, #app:not(.tutor) .tutor-skip-hud { display: none; }
 
 .cell.held .tile {
   --tint: brightness(1.06);

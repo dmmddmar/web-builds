@@ -149,8 +149,8 @@
   display: block;
   position: absolute;
   z-index: 2;
-  bottom: -32px;
-  left: -32px;
+  bottom: calc(-32 * var(--px));
+  left: calc(-32 * var(--px));
   width: calc(100% + calc(64 * var(--px)));
   height: calc(var(--slot-h) + min(calc(47 * var(--px)), calc(6.543 * var(--vw))) + calc(60 * var(--px)));
   translate: 0 var(--slot-drop);
