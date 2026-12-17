@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#4bc5ff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Sizzle Bay</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="game.css">
+  <script defer src="js/bay.js"></script>
+  <script defer src="js/art.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/game.js"></script>
+</head>
+<body>
+  <div id="screen">
+    <main id="game" aria-label="Sizzle Bay">
+      <section id="bay">
+        <div id="scenery"></div>
+        <div id="hud">
+          <button class="wallet" id="money" data-open="upgrades" aria-label="Coins and upgrades"><i data-art="coin"></i><b id="coins">0</b></button>
+          <button class="wallet" id="coupons" data-act="tickets" aria-label="Recipe tickets"><i data-art="ticket"></i><b id="tickets">0</b></button>
+          <button class="round" data-open="settings" aria-label="Settings"><i data-art="gear"></i></button>
+        </div>
+        <button id="mission" data-act="mission">
+          <i data-art="clipboard" class="clip"></i>
+          <span class="mission-body">
+            <span class="mission-line"><b id="goal"></b><span id="missionNo"></span></span>
+            <span class="meter"><span id="goalBar"></span><b id="progress"></b></span>
+          </span>
+          <span id="reward"></span>
+        </button>
+        <button id="rack" data-act="rack" aria-label="Delivery counter">
+          <span id="boxes"></span>
+          <span id="plank"></span>
+          <span id="subtotal"></span>
+          <span id="capacity" class="meter"><span id="rackBar"></span><b id="count"></b></span>
+        </button>
+        <button id="courier" data-act="rack" aria-label="Courier">
+          <span id="scooter"><i data-art="scooter"></i></span>
+          <span id="returnTime"></span>
+        </button>
+        <div id="deliveryTip"></div>
+      </section>
+      <div id="worktop"></div>
+      <section id="range">
+        <div id="stove">
+          <div id="topPlate">
+            <div id="grill" role="group" aria-label="Grill"></div>
+            <div id="guide"></div>
+          </div>
+          <div id="control">
+            <i data-art="dial"></i>
+            <div id="readout"><span id="readoutFill"></span><span id="hint"></span></div>
+            <i data-art="dial"></i>
+          </div>
+        </div>
+        <div id="botDocks"></div>
+      </section>
+      <section id="pantry" aria-label="Recipe cards">
+        <div id="rail"><div id="cards"></div></div>
+        <div id="actions">
+          <button id="draw" data-act="draw" class="action green"><i data-art="cards"></i>Draw<span class="price"><i data-art="ticket"></i><b id="drawCost"></b></span></button>
+          <button id="merge" data-act="merge" class="action violet"><i data-art="merge"></i>Merge All<span class="alert" id="mergeBadge"></span></button>
+        </div>
+      </section>
+      <nav id="nav" aria-label="Kitchen">
+        <button data-open="upgrades"><i data-art="upgrade"></i><b>Upgrades</b><span id="upgradeBadge" class="alert"></span></button>
+        <button data-open="machines"><i data-art="bot0-2"></i><b>Machines</b><span id="botBadge" class="alert"></span></button>
+        <button data-open="helpers"><i data-art="helper"></i><b>Helpers</b><span id="helperBadge"></span></button>
+        <button data-open="book"><i data-art="book"></i><b>Recipes</b><span id="bookBadge" class="alert"></span></button>
+      </nav>
+      <div id="overlay" hidden><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="heading"></div></div>
+      <div id="effects" aria-hidden="true"></div>
+      <div id="toast" aria-live="polite"></div>
+    </main>
+  </div>
+</body>
+</html>
