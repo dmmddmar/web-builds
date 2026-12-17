@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#abe283">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Grow a patch of smiling roots, fill Pip’s train and merge seeds in the meadow.">
+  <title>Puffroot Express</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="play.css">
+  <script defer src="js/farm.js"></script>
+  <script defer src="js/art.js"></script>
+  <script defer src="js/valley.js"></script>
+  <script defer src="js/sound.js"></script>
+  <script defer src="js/view.js"></script>
+  <script defer src="js/panels.js"></script>
+  <script defer src="js/play.js"></script>
+</head>
+<body>
+  <div id="backdrop" aria-hidden="true"></div>
+  <div id="safe">
+    <main id="game" aria-label="Puffroot Express">
+      <div id="lawn" class="surface" aria-hidden="true"></div>
+      <section id="vista" aria-label="Rewards">
+        <div id="wallet">
+          <button id="coins" class="counter" data-open="tools" aria-label="Coins and upgrades"><span data-icon="coin"></span><b>0</b></button>
+          <button id="flowers" class="counter" data-action="petals" aria-label="Petals and seed draw"><span data-icon="flower"></span><b>0</b></button>
+          <button id="settings" class="round" data-icon="cog" data-open="settings" aria-label="Settings"></button>
+        </div>
+        <button id="mission" data-action="mission">
+          <span data-icon="clipboard"></span>
+          <span id="objective">
+            <span id="questLine"><span id="questId"></span><b id="questText"></b></span>
+            <span class="meter"><i></i><b></b></span>
+          </span>
+          <span id="claim"></span>
+        </button>
+      </section>
+      <section id="garden" aria-label="Farm">
+        <div id="ribbon">
+          <div id="advice"></div>
+          <div id="streak" hidden></div>
+          <div id="payment" aria-live="polite" hidden></div>
+        </div>
+        <div id="patch">
+          <div id="field" aria-label="Field"></div>
+          <div id="workers"></div>
+          <div id="guide" data-icon="pointer" aria-hidden="true" hidden></div>
+        </div>
+      </section>
+      <section id="platform" aria-label="Station">
+        <div id="rails" class="surface" aria-hidden="true"></div>
+        <div id="engine" class="surface">
+          <div id="train" class="surface"></div>
+          <div id="carInfo">
+            <div class="meter" id="load"><i></i><b></b></div>
+            <div id="quote"><span data-icon="coin"></span><b>0</b></div>
+          </div>
+        </div>
+        <div id="journey" hidden></div>
+        <button id="station" aria-label="Train details" data-open="station"></button>
+      </section>
+      <section id="nursery" aria-label="Seed bench">
+        <div id="belt">
+          <div id="cards" aria-label="Seeds"></div>
+        </div>
+        <div id="actions">
+          <button class="press orange" id="draw" data-action="draw">
+            <span data-icon="packet"></span><span>Draw</span>
+            <span class="cost"><span data-icon="flower"></span><b>2</b></span>
+          </button>
+          <button class="press mint" id="merge" data-action="merge"><span data-icon="merge"></span><span>Merge All</span></button>
+        </div>
+      </section>
+      <nav id="nav" aria-label="Farm menu">
+        <button data-open="tools" id="tools"><span data-icon="upgrade"></span>Upgrades</button>
+        <button data-open="bots" id="bots"><span data-icon="drill1"></span>Machines</button>
+        <button data-open="helpers" id="helpers"><span data-icon="bee5G"></span>Helpers</button>
+        <button data-open="book" id="book"><span data-icon="book"></span>Crop Book</button>
+      </nav>
+      <div id="effects" class="surface" aria-hidden="true"></div>
+      <div id="discovery" hidden></div>
+      <div id="shade" class="surface" hidden>
+        <section id="panel" role="dialog" aria-modal="true" aria-labelledby="modalName">
+          <header><h2 id="modalName"></h2><button class="round" id="close" data-action="close" data-icon="close" aria-label="Close"></button></header>
+          <div id="content"></div>
+        </section>
+      </div>
+      <div id="toast" role="status" hidden></div>
+      <div id="boot" class="surface"><img src="icon.svg" width="100" height="100" alt=""><b>Puffroot Express</b><noscript>Enable JavaScript to play.</noscript></div>
+    </main>
+  </div>
+</body>
+</html>

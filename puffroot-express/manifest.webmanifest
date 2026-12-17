@@ -1,0 +1,13 @@
+{
+  "name": "Puffroot Express",
+  "short_name": "Puffroot",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#abe283",
+  "theme_color": "#abe283",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
