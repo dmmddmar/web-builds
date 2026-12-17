@@ -207,10 +207,6 @@ const FarmView = (() => {
     badge("helpers",timer?clock(timer):"","timer")
   }
   function advice(s) {
-    const boost = f.bonus(s)
-    const streak = el("streak")
-    streak.hidden = boost <= 1
-    if (boost>1 && keyOf(streak,boost)) streak.innerHTML = icon("flame")+"Combo ×"+boost.toFixed(1)
     const m = f.current(s)
     let text
     if (hint && s.t < until) text = hint
@@ -412,7 +408,7 @@ const FarmView = (() => {
         animate(cable,[{opacity:.04},{opacity:.83,offset:.36},{opacity:0}],245,"ease-out",0,()=>cable.remove())
       }
     } else {
-      Sounds.play(d.crit ? "crit" : d.gold && type==="pick" ? "gold" : type,s.chain%6)
+      Sounds.play(d.crit ? "crit" : d.gold && type==="pick" ? "gold" : type)
       pulse(pos)
     }
     switch (type) {

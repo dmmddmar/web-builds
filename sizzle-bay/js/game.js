@@ -241,8 +241,6 @@
       hint = icon('ticket') + 'Hold Draw for more cards!'
     } else if (s.cells.some(c => c.gold && c.phase === 2)) {
       hint = icon('crown') + 'Pack gold by hand for ×6!'
-    } else if (s.combo >= 6) {
-      hint = icon('fire') + 'Combo ' + Math.min(999, s.combo) + ' · <strong>+' + Math.round((B.chainRate(s) - 1) * 100) + '% value</strong>'
     } else if (st.packed && !st.sales) {
       hint = 'Fill the counter for delivery!'
     } else {
@@ -250,7 +248,6 @@
     }
     guideAt(i)
     html($('hint'), hint)
-    $('readoutFill').style.transform = 'scaleX(' + (s.combo >= 6 ? clamp((s.chainUntil - s.age) / 2.3, 0, 1) : 0) + ')'
   }
 
   function render() {
@@ -421,7 +418,6 @@
     const tile = cells[i]
     if (!tile) return
     const p = center(tile)
-    const pitch = 1 + Math.min(.25, s.combo * .008)
     if (type === 'ready') {
       bounce(tile, 1.06)
       burst(p, ['#a4f64d', '#fff0a7'], 5, 37)
@@ -438,7 +434,7 @@
     if (type === 'wait') return
     if (a.manual) {
       Sizzle.pulse(9)
-      Sizzle.play(a.gold || a.crit ? 'gold' : type, pitch)
+      Sizzle.play(a.gold || a.crit ? 'gold' : type)
       burst(p, sparks, a.crit ? 14 : 6)
     }
     if (type === 'place') {

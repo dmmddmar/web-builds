@@ -63,7 +63,6 @@ const Puff = (() => {
   const growth = id => 14 + id * .8
   const toughness = id => 4 + id
   const luck = s => .08 + s.level.hand * .035
-  const bonus = s => s.t - s.lastTouch > 2.4 ? 1 : 1 + .1 * Math.min(6, Math.floor(s.chain / 5))
   const cost = (s, key) => (tools[key] || bots[key]).prices[s.level[key]]
   const unlocked = (s, key) => !bots[key] || s.count.trips >= bots[key].gate
   const canBuy = (s, key) => unlocked(s, key) && cost(s, key) <= s.coins
@@ -252,7 +251,7 @@ const Puff = (() => {
       }
     }
     const rate = p.gold ? manual ? 9 : 3 : 1
-    const value = Math.round(price(s, p.id) * rate * (manual ? bonus(s) : 1) * (crit ? 2 : 1))
+    const value = Math.round(price(s, p.id) * rate * (crit ? 2 : 1))
     s.crate.n++
     s.crate.sum += value
     s.crate.top.push(p.id)
@@ -312,7 +311,7 @@ const Puff = (() => {
     return { time, stand, coins: s.coins - coins, flowers: s.flowers - flowers, trips: s.count.trips - trips }
   }
   return { crops, tools, bots, jobs, gear, missions, price, size, capacity, petals, damage, water,
-    growth, toughness, luck, bonus, cost, unlocked, canBuy, canMerge, bookReward, helperTime, progress, rank,
+    growth, toughness, luck, cost, unlocked, canBuy, canMerge, bookReward, helperTime, progress, rank,
     flowerCost, goldWait, shift, travel, offlineLimit, start, read, current, claim, book, draw, merge, interval,
     buy, hire, touch, advance, away }
 })()

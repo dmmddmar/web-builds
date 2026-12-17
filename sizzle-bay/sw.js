@@ -1,4 +1,4 @@
-const key = 'sizzle-bay-static-0.1.0-b'
+const key = 'sizzle-bay-static-0.1.1'
 const files = ['./','./index.html','./icon.svg','./manifest.webmanifest','./game.css','./fonts/lilita.woff2','./fonts/nunito.woff2','./js/art.js','./js/audio.js','./js/bay.js','./js/game.js']
 const known = new Set(files.map(path => new URL(path, self.registration.scope).href))
 

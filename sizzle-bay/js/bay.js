@@ -94,7 +94,6 @@ const Bay = (() => {
   const ticketsFor = count => Math.floor(count / 6)
   const awayRate = s => price(s, s.best)
   const critRate = (s, offset = 0) => 10 + (s.levels[0] + offset) * 2
-  const chainRate = s => 1 + Math.min(5, Math.floor(s.combo / 6)) / 10
 
   function objective(s) {
     if (s.mission === missions.length) return null
@@ -241,7 +240,7 @@ const Bay = (() => {
       } else {
         const crit = manual && random(s) * 100 < critRate(s)
         const bonus = c.gold ? (manual ? 6 : 3) : 1
-        const value = Math.round(price(s, c.recipe) * bonus * (manual ? chainRate(s) : 1) * (crit ? 2 : 1))
+        const value = Math.round(price(s, c.recipe) * bonus * (crit ? 2 : 1))
         s.rack.count++
         s.rack.cash += value
         s.stats.packed++
@@ -340,7 +339,7 @@ const Bay = (() => {
 
   return {
     recipes, upgrades, machines, missions, fresh, stat, price, speed, active, pairs, prizes, reward,
-    maxLevel, cost, locked, canBuy, ticketsFor, awayRate, critRate, chainRate, objective, complete, buy, draw,
+    maxLevel, cost, locked, canBuy, ticketsFor, awayRate, critRate, objective, complete, buy, draw,
     merge, claim, hire, act, advance, away, TRIP, DELIVERY, TICKET_COST, MAX_AWAY
   }
 })()
