@@ -142,7 +142,7 @@ const FarmView = (() => {
       } else {
         const name = f.crops[p.id].name
         label = (ready?"Pick ":"Water ")+(p.gold?"gold ":"")+name
-        html = '<span class="bounty">' + (ready ? crop(p.id,p.gold) : icon((p.gold?"budG":"bud")+stage,"seedling")) + '</span>'
+        html = '<span class="bounty">' + Art.rooted(p.id,p.gold,stage) + '</span>'
         if (p.gold) html += icon("spark","glint") + icon("spark","glint second")
         if (ready) {
           const left = Math.ceil(p.health / f.damage(s))

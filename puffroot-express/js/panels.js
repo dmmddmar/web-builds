@@ -93,7 +93,7 @@ const Panels = (() => {
     return `<div class="brand">${rabbit()}<div><h3>Puffroot Express</h3><p>${s.count.trips} trains · ${money(s.count.picked)} crops</p></div></div>
       <div class="settingsBox">${flip(s,"sound","Sound effects")}${flip(s,"motion","Animations")}</div>
       <div class="panelActions">${button("How to play","guide","blue")}${button("Start over","reset","coral")}</div>
-      <div class="tip" id="saveNote">Progress saved on this device · v0.2.2</div>`
+      <div class="tip" id="saveNote">Progress saved on this device · v0.2.3</div>`
   }
   function guide() {
     return '<div class="guideList">'+[

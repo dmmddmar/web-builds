@@ -26,73 +26,8 @@ const Art = (() => {
   const icon = (id, cls = "") => svg(use(id), "0 0 100 100", "icon " + cls)
   const crop = (id, gold = false, cls = "") => icon((gold ? "gold" : "crop") + id, cls)
   const bot = (key, level = 1, gold = false, cls = "") => icon(key + Math.max(1,level) + (gold ? "G" : ""), cls)
-  const leaf = (x,y,k,rot,gold=false,light=false) => {
-    const color = gold ? light?"#fff277":"#f5ae27" : light?"#9be153":"#4fbd69"
-    return at(x,y,k,path("M0 0C-19-3-21-26-8-38Q0-45 8-38C21-26 19-3 0 0Z",color,ink,5.2/k),rot)
-  }
-  const sprig = (x,y,k,gold) => at(x,y,k,leaf(-1,1,.91,-57,gold)+leaf(0,0,.91,51,gold,true))
-  const face = (x,y,scale=1) => at(x,y,scale,
-    oval(-12,0,3.2,4.1,ink)+oval(12,0,3.2,4.1,ink)+line("M-4 3Q0 8 4 3",ink,3.2))
-  function fruit(id,gold=false) {
-    const color = base=>gold?"#ffca28":base
-    const light = base=>gold?"#fff49a":base
-    const accent = base=>gold?"#ed8721":base
-    const body = (d,fill)=>path(d,color(fill),ink,5.5)
-    switch (id) {
-      case 0:
-        return leaf(47,44,.89,-51,gold)+leaf(51,42,.9,53,gold)+leaf(50,41,.86,5,gold,true)
-          +body("M49 32C9 31 6 67 34 79Q48 84 54 94Q54 85 67 79C95 65 88 30 49 32Z","#ff5367")
-          +path("M32 75Q52 80 70 74Q56 80 54 88Q49 81 32 75",light("#fffce1"))
-          +face(50,57)
-      case 1:
-        return line("M48 33Q45 13 34 10",ink,6)+leaf(49,26,.76,63,gold,true)
-          +body("M50 24Q35 24 31 46C26 57 13 59 17 75C23 99 76 99 83 75C87 59 74 57 69 46Q65 24 50 24Z","#ffd431")
-          +path("M20 70Q31 88 59 85Q71 84 81 73Q76 91 47 90Q22 89 20 70",accent("#f4a332"))+face(50,64)
-      case 2:
-        return line("M27 64Q41 55 51 24Q54 50 73 66M51 23L60 9",ink,6)
-          +leaf(52,25,.82,-69,gold,true)
-          +dot(30,62,23,color("#9765eb"),ink,5.5)+dot(68,69,24,color("#a879fa"),ink,5.5)
-          +star(27,52,9,accent("#693c91"))+star(70,58,9,accent("#693c91"))
-          +oval(22,67,2.9,3.5,ink)+oval(36,67,2.9,3.5,ink)+oval(61,74,2.9,3.5,ink)+oval(75,74,2.9,3.5,ink)
-      case 3:
-        return body("M27 66Q26 9 50 6Q74 9 73 66L50 90Z","#ffbd21")
-          +line("M34 30H66M31 44H69M50 12V45",accent("#e68428"),4)
-          +path("M50 92Q14 91 9 48Q40 52 50 77Q60 52 91 48Q86 91 50 92Z",light("#81d757"),ink,5.5)
-          +line("M50 78V89",ink,4)+face(50,57,.8)
-      case 4:
-        return line("M51 41Q44 16 60 8",ink,10)+leaf(48,31,.84,-57,gold)
-          +body("M50 30C88 14 112 74 77 86Q65 91 50 89Q35 91 23 86C-12 74 12 14 50 30Z","#ff8739")
-          +oval(50,59,23,33,light("#ffa73e"),ink,4.5)+face(50,60)
-      case 5:
-        return sprig(51,27,.82,gold)+body("M50 16Q57 16 65 37L88 39Q100 43 90 54L74 68L78 86Q80 98 68 93L50 83L32 93Q20 98 22 86L26 68L10 54Q0 43 12 39L35 37Q43 16 50 16Z","#ff658e")
-          +dot(52,39,3,light("#ffe8a6"))+dot(32,77,3,light("#ffe8a6"))+dot(69,77,3,light("#ffe8a6"))+face(50,57)
-      case 6:
-        return path("M32 43Q38 65 28 79C22 97 78 97 72 79Q62 65 68 43Z",light("#fff9dd"),ink,5.5)
-          +body("M10 44Q21 9 50 9Q79 9 90 44Q99 59 78 59H22Q1 59 10 44Z","#8b88fc")
-          +dot(49,28,10,light("#fffdf8"))+dot(24,44,5,light("#fffdf8"))+dot(76,44,5,light("#fffdf8"))+face(50,73,.8)
-      case 7:
-        return line("M49 23Q63 7 73 14Q80 20 71 24",ink,5)+leaf(50,26,.73,-62,gold)
-          +oval(50,57,40,36,color("#53d6b3"),ink,5.5)
-          +line("M37 27C18 40 18 74 37 86M63 27C82 40 82 74 63 86",accent("#228779"),7)
-          +path("M51 31Q43 43 58 44C47 56 33 33 51 31",light("#fffaaf"))+face(50,62)
-      case 8:
-        return leaf(50,37,.9,-55,gold)+leaf(50,37,.9,55,gold)+leaf(50,35,.76,3,gold,true)
-          +body("M50 93Q10 89 9 45L21 50Q16 33 26 21L39 35L50 22L61 35L74 21Q84 33 79 50L91 45Q90 89 50 93Z","#f74f96")
-          +path("M21 62Q48 98 79 62Q74 85 50 90Q27 85 21 62",accent("#d03283"))+face(50,58)
-      case 9:
-        return path("M25 42C8 42 2 65 17 72Q15 92 42 88Q54 99 68 87Q90 88 88 70Q102 50 78 42Q75 29 60 32Q39 20 25 42Z",light("#faffff"),ink,5.5)
-          +path("M29 39L22 13L39 23L50 6L61 23L78 13L71 39Z",color("#ffcf37"),ink,5)
-          +dot(50,28,4,accent("#f26578"))+face(50,61,1.18)
-    }
-  }
-  function seedling(stage,gold) {
-    const h = [61,48,38][stage]
-    const k = [.56,.81,1][stage]
-    return oval(50,82,21,6,gold?"#ce8134":"#9d5736")
-      +line("M50 82 Q47 63 51 "+(h-1),ink,6)
-      +at(50,h,k,leaf(0,0,.93,-61,gold)+leaf(0,0,.93,55,gold,true))
-      +(stage===2?leaf(50,68,.59,66,gold):"")
-  }
+  const plants = makeCrops({at,wrap,line,path,dot,oval,box,star,use,svg})
+  const {fruit,rooted,appIcon} = plants
   const coin = dot(50,50,43,"#ffca37",ink,6)+star(50,50,27,"#fff39b","#cd7418",4)
   const flower = path("M32 27C32-1 67-1 68 27C95 18 106 54 79 61C98 84 67 104 50 78C33 104 2 84 21 61C-6 54 5 18 32 27Z","#ff82a4",ink,6)+dot(50,49,15,"#ffdc68",ink,5)
   const drop = path("M50 7Q18 43 18 61A32 32 0 0 0 82 61Q82 43 50 7Z","#61d8ff","#34405c",7)+line("M34 61Q33 69 41 74","#edfeff",7)
@@ -126,7 +61,7 @@ const Art = (() => {
       +(level>=5||gold?crown:"")
   }
   const packet = at(50,50,1,box(-33,-39,66,78,7,"#fffbdd",ink,5.5)+line("M-30-25H30",ink,5)
-    +line("M0 23V7",ink,6)+sprig(0,10,.64,false),-12)
+    +line("M0 23V7",ink,6)+plants.greens(0,10,.7,false),-12)
   const mergeIcon = line("M19 80V70Q19 61 29 56L50 44L71 56Q81 61 81 70V80M50 45V15M29 34L50 13L71 34",ink,11)
   const hand = path("M30 80Q6 61 9 46Q13 37 29 53L27 23Q28 10 41 17L44 36V12Q51 2 59 12V35L63 18Q71 10 78 21L76 40Q85 24 91 40Q92 61 74 80Z","#ffcc57",ink,5.5)
     +box(28,74,50,17,5,"#5dc5a6",ink,5)
@@ -159,20 +94,17 @@ const Art = (() => {
     merge:mergeIcon,upgrade:arrow,
     plus:line("M50 22V78M22 50H78",ink,13),
     close:line("M24 24L76 76M24 76L76 24",ink,12),
-    seed:oval(50,50,26,38,"#ffdd79",ink,6,38),
     spark:gleam(50,50,4,"#ffffd3"),
     petal:oval(50,50,21,40,"#ff9cb2","none",0,37)
   }
   function sprites() {
-    const symbols = { ...misc }
+    const symbols = { ...misc, ...plants.symbols() }
     for (const g of [false,true]) {
-      for (let i=0;i<10;i++) symbols[(g?"gold":"crop")+i] = fruit(i,g)
-      for (let i=0;i<3;i++) symbols[(g?"budG":"bud")+i] = seedling(i,g)
       for (let i=1;i<=5;i++) for (const k of ["drill","rain","bee"]) symbols[k+i+(g?"G":"")] = robot(k,i,g)
     }
     const defs = Object.entries(symbols).map(([id,content])=>`<symbol id="art-${id}" viewBox="0 0 100 100">${content}</symbol>`).join("")
-    return svg("<defs>"+defs+"</defs>", "0 0 1 1","library")
+    return svg("<defs>"+plants.definitions+defs+"</defs>", "0 0 1 1","library")
   }
   return { ink, oak, pine, navy, plum, wrap, at, rep, line, path, dot, oval, box, points, star, gleam,
-    svg, use, icon, crop, bot, leaf, sprites, fruit, robot }
+    svg, use, icon, crop, bot, rooted, appIcon, sprites, fruit, robot }
 })()

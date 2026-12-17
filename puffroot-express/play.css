@@ -64,11 +64,9 @@ svg{display:block;flex-shrink:0;overflow:visible}
 .tile.gold{background:#ffdc63;box-shadow:0 0 0 .19rem #f49f28,0 0 1.3rem #fff594}
 .emptySign{width:25%;height:10%;border-radius:60% 48% 52% 47%;background:#915138;transform:translateY(25%)}
 .bounty{position:absolute;left:6%;top:1%;width:88%;height:86%;display:flex;align-items:center;justify-content:center;transform-origin:50% 91%;pointer-events:none}
-.bounty:before{content:"";position:absolute;left:20%;right:20%;bottom:3%;height:14%;border-radius:50%;background:#98533694}
-.bounty .icon{position:relative;width:100%;height:100%;animation:sway 3s ease-in-out infinite alternate;transform-origin:50% 94%;animation-delay:var(--phase)}
-.growing .bounty:before{display:none}
-.ripe .bounty{top:-3%;width:92%;left:4%;height:92%}
-.gold .bounty:before{background:#d0932c91}
+.bounty .icon{display:block;width:100%;height:100%}
+.bounty .shoot{animation:sway 3s ease-in-out infinite alternate;transform-origin:50% 91%;animation-delay:var(--phase)}
+.ripe .bounty{top:1%;width:87%;left:6.5%;height:87%}
 .tile .glint{position:absolute;width:26%;height:26%;left:0;top:22%;animation:twinkle 1.38s ease-in-out infinite}
 .tile .second{left:72%;top:2%;width:23%;animation-delay:-.75s}
 .tile .waterMark{position:absolute;right:2%;top:3%;width:24%;height:24%}
