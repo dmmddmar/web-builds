@@ -75,6 +75,7 @@ const Puff = (() => {
   const goldWait = 5
   const shift = 300
   const travel = 2.6
+  const boarding = 1.8
   const offlineLimit = 7200
   function random(s) {
     s.rng = (Math.imul(s.rng, 1664525) + 1013904223) >>> 0
@@ -85,6 +86,21 @@ const Puff = (() => {
   }
   const initialCounts = { planted: 0, watered: 0, picked: 0, trips: 0, draws: 0, merges: 0,
         manualGold: 0, rewards: 0, known: 1, auto: 0, crits: 0, revenue: 0 }
+  function tutorialState(s) {
+    const saved = s.tutorial
+    const hasTrip = s.count.trips>0 || !!s.train || s.count.draws>0 || s.count.merges>0
+    const plant = hasTrip || s.count.planted>0 || s.level.drill>0
+    const water = hasTrip || s.count.watered>0 || s.level.rain>0
+    const pick = hasTrip || s.count.picked>0 || s.level.bee>0
+    const tools = gear.some(key=>s.level[key]>0)
+    const lessons = {plant,water,pick,dragPlant:plant,dragWater:water,waterTip:water,dragPick:pick,load:pick,sent:hasTrip,tools}
+    if (saved && typeof saved==="object") {
+      for (const key of Object.keys(lessons)) {
+        if (typeof saved[key]==="boolean") lessons[key]=saved[key]
+      }
+    }
+    return lessons
+  }
   function start(seed = Math.floor(Math.random() * 4294967296)) {
     const s = {
       v: 1, rng: seed >>> 0, t: 0, saved: Date.now(), coins: 0, flowers: 0,
@@ -96,10 +112,11 @@ const Puff = (() => {
       mission: 0, chain: 0, lastTouch: -10, sound: true, motion: true
     }
     s.field = [
-      plant(s, 0, false, 15), null, plant(s, 0, false, 6),
-      plant(s, 0, false, 2), plant(s, 0, true, 15), null,
-      null, plant(s, 0, false, 15), plant(s, 0, false, 4)
+      null, null, null,
+      plant(s, 0, false, 15), plant(s, 0, true, 15), plant(s, 0, false, 15),
+      plant(s, 0, false, 6), plant(s, 0, false, 2), plant(s, 0, false, 4)
     ]
+    s.tutorial = tutorialState(s)
     return s
   }
   function read(raw) {
@@ -118,6 +135,8 @@ const Puff = (() => {
       if (!s.field.every(p=>p===null || (whole(p.id) && crops[p.id] && Number.isFinite(p.ripe) && Number.isFinite(p.hold) && whole(p.health) && p.health>0))) return null
       if (!cargo(s.crate) || s.crate.n>capacity(s)) return null
       if (s.train && (!cargo(s.train) || !whole(s.train.pay) || !whole(s.train.flowers) || !Number.isFinite(s.train.end))) return null
+      if (s.train && !Number.isFinite(s.train.depart)) s.train.depart = s.train.end - travel
+      s.tutorial = tutorialState(s)
       return s
     } catch { return null }
   }
@@ -197,12 +216,22 @@ const Puff = (() => {
     s.timer[key] = s.t + .1
     return true
   }
-  function dispatch(s, tell) {
+  function waiting(s) {
+    return !!s.train && s.train.depart > s.t
+  }
+  function send(s,tell) {
+    if (!waiting(s)) return false
+    s.train.depart = s.t
+    s.tutorial.sent = true
+    s.tutorial.load = true
+    tell?.("launch",s.train)
+    return true
+  }
+  function dispatch(s) {
     if (s.train || s.crate.n < capacity(s)) return
     const car = s.crate
-    s.train = { ...car, pay: Math.round(car.sum * (1 + s.level.wagon * .08)), flowers: petals(s), end: s.t + travel }
+    s.train = { ...car, pay: Math.round(car.sum * (1 + s.level.wagon * .08)), flowers: petals(s), depart: s.t + boarding, end: s.t + travel }
     s.crate = { n: 0, sum: 0, top: [] }
-    tell?.("launch", s.train)
   }
   function sell(s, tell) {
     const ticket = s.train
@@ -212,7 +241,7 @@ const Puff = (() => {
     s.count.trips++
     s.train = null
     tell?.("pay", ticket)
-    dispatch(s, tell)
+    dispatch(s)
   }
   function touch(s, i, tell, machine = "") {
     if (!Number.isInteger(i) || i < 0 || i >= s.field.length) return
@@ -261,7 +290,7 @@ const Puff = (() => {
     if (manual && p.gold) s.count.manualGold++
     if (!manual) s.count.auto++
     tell?.("pick", { i, id: p.id, gold: p.gold, value, rate, crit, machine })
-    dispatch(s, tell)
+    dispatch(s)
     return "pick"
   }
   function work(s, key, tell) {
@@ -286,11 +315,14 @@ const Puff = (() => {
     const end = s.t + Math.min(elapsed, offlineLimit)
     while (s.t < end) {
       let next = Math.min(end, s.train?.end ?? Infinity)
+      if (waiting(s)) next = Math.min(next, s.train.depart)
       for (const k of jobs) {
         if (s.level[k] || s.helper[k] > s.t) next = Math.min(next, Math.max(s.t, s.timer[k]))
         if (s.helper[k] > s.t) next = Math.min(next, s.helper[k])
       }
+      const departure = waiting(s) && s.train.depart<=next
       s.t = next
+      if (departure) tell?.("launch",s.train)
       if (s.train && s.train.end <= s.t) sell(s, tell)
       for (const k of jobs) {
         if ((!s.level[k] && s.helper[k] <= s.t) || s.timer[k] > s.t) continue
@@ -313,6 +345,6 @@ const Puff = (() => {
   return { crops, tools, bots, jobs, gear, missions, price, size, capacity, petals, damage, water,
     growth, toughness, luck, cost, unlocked, canBuy, canMerge, bookReward, helperTime, progress, rank,
     flowerCost, goldWait, shift, travel, offlineLimit, start, read, current, claim, book, draw, merge, interval,
-    buy, hire, touch, advance, away }
+    buy, hire, waiting, send, touch, advance, away }
 })()
 if (typeof module !== "undefined") module.exports = Puff

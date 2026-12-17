@@ -54,6 +54,7 @@ const Bay = (() => {
   ]
   const TRIP = 15
   const DELIVERY = 2.1
+  const PICKUP = 1.6
   const TICKET_COST = 3
   const MAX_AWAY = 2 * 3600
   const empty = () => ({ phase: 0 })
@@ -69,8 +70,8 @@ const Bay = (() => {
       bots: [0, 0, 0], timers: [0, 0, 0], cursors: [0, 0, 0],
       helper: -1, helperTime: 0,
       cells: [seedDish(0.65, -12), empty(), seedDish(0.24, 17), empty(), seedDish(1, 5), empty(), seedDish(0.4, 11), empty(), empty()],
-      rack: { count: 0, cash: 0 }, trip: null, combo: 0, chainUntil: 0,
-      stats: { packed: 0, sales: 0, earned: 0, placed: 0, heated: 0, lifted: 0, gold: 0, draws: 0, merges: 0, prizes: 0, streak: 0 },
+      rack: { count: 0, cash: 0 }, trip: null,
+      stats: { packed: 0, sales: 0, earned: 0, placed: 0, heated: 0, lifted: 0, gold: 0, draws: 0, merges: 0, prizes: 0 },
       sound: true, rumble: true, motion: true
     }
   }
@@ -181,9 +182,22 @@ const Bay = (() => {
 
   function dispatch(s, fire) {
     if (s.trip || s.rack.count < stat(s, 3)) return
-    s.trip = { ...s.rack, tickets: ticketsFor(s.rack.count), time: TRIP, paid: false }
+    const { count, cash, queued } = s.rack
+    s.trip = { count, cash, tickets: ticketsFor(count), time: TRIP, paid: false, waiting: true }
     s.rack = { count: 0, cash: 0 }
+    if (queued) send(s, fire)
+  }
+
+  function send(s, fire) {
+    if (!s.trip) return false
+    if (!s.trip.waiting) {
+      if (s.rack.count < stat(s, 3) || s.rack.queued) return false
+      s.rack.queued = true
+      return true
+    }
+    s.trip.waiting = false
     fire?.('depart', { ...s.trip })
+    return true
   }
 
   function finish(s, i, fire) {
@@ -211,12 +225,7 @@ const Bay = (() => {
       if (manual) fire?.('wait', { i })
       return false
     }
-    if (manual) {
-      s.started = true
-      s.combo = s.age <= s.chainUntil ? s.combo + 1 : 1
-      s.chainUntil = s.age + 2.3
-      s.stats.streak = Math.max(s.stats.streak, s.combo)
-    }
+    if (manual) s.started = true
     if (type === 0) {
       const r = random(s)
       const id = Math.max(0, s.best - (r < 0.62 ? 0 : r < 0.89 ? 1 : 2))
@@ -275,10 +284,10 @@ const Bay = (() => {
 
   function step(s, dt, fire) {
     s.age += dt
-    if (s.age > s.chainUntil) s.combo = 0
     if (s.trip) {
       const t = s.trip
       t.time -= dt
+      if (t.waiting && t.time <= TRIP - PICKUP) send(s, fire)
       if (!t.paid && t.time <= TRIP - DELIVERY) {
         t.paid = true
         s.coins += t.cash
@@ -340,7 +349,7 @@ const Bay = (() => {
   return {
     recipes, upgrades, machines, missions, fresh, stat, price, speed, active, pairs, prizes, reward,
     maxLevel, cost, locked, canBuy, ticketsFor, awayRate, critRate, objective, complete, buy, draw,
-    merge, claim, hire, act, advance, away, TRIP, DELIVERY, TICKET_COST, MAX_AWAY
+    merge, claim, hire, act, send, advance, away, TRIP, DELIVERY, TICKET_COST, MAX_AWAY
   }
 })()
 

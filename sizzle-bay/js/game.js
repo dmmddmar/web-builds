@@ -135,22 +135,33 @@
   }
 
   function renderRack() {
-    const cap = B.stat(s, 3)
-    const key = [s.rack.count, s.rack.cash, cap, s.trip?.paid, seconds(s.trip?.time || 0)].join()
+    const waiting = s.trip?.waiting
+    const batch = waiting ? s.trip : s.rack
+    const cap = waiting ? batch.count : B.stat(s, 3)
+    const key = [batch.count, batch.cash, cap, waiting, batch.queued, s.trip?.paid, seconds(s.trip?.time || 0)].join()
     if (key === rackKey) return
     rackKey = key
-    $('rack').classList.toggle('filled', s.rack.count > 0)
-    html($('subtotal'), s.rack.count ? price(s.rack.cash) : '')
-    setText($('count'), s.rack.count + ' / ' + cap)
-    meter($('rackBar'), s.rack.count / cap)
-    const boxCount = Math.ceil(9 * s.rack.count / cap)
+    const remaining = $('counterLeft')
+    if (remaining) {
+      if (batch.count >= cap || s.trip && !s.trip.paid) $('toast').innerHTML = ''
+      else setText(remaining, cap - batch.count)
+    }
+    const queue = !waiting && batch.count >= cap && !batch.queued
+    $('rack').classList.toggle('send', !!waiting || queue)
+    $('rack').setAttribute('aria-label', waiting ? 'Send full batch' : queue ? 'Queue full batch' : 'Delivery counter')
+    $('courier').setAttribute('aria-label', waiting ? 'Send full batch' : 'Courier')
+    $('rack').classList.toggle('filled', batch.count > 0)
+    html($('subtotal'), batch.count ? price(batch.cash) : '')
+    setText($('count'), batch.count + ' / ' + cap)
+    meter($('rackBar'), batch.count / cap)
+    const boxCount = Math.ceil(9 * batch.count / cap)
     const boxes = Array.from({ length: 3 }, (_, i) => {
       const amount = Math.ceil(Math.max(0, boxCount - i) / 3)
       return '<span class="stack">' + Array.from({ length: amount }, (_, j) =>
         `<span style="position:absolute;bottom:${j * 12}px;left:0">${icon('lunchbox')}</span>`).join('') + '</span>'
     }).join('')
     html($('boxes'), boxes)
-    $('courier').classList.toggle('out', !!s.trip)
+    $('courier').classList.toggle('out', !!s.trip && !waiting)
     html($('returnTime'), s.trip?.paid ? icon('scooter') + '<b>' + seconds(s.trip.time) + 's</b>' : '')
   }
 
@@ -206,48 +217,100 @@
     $('draw').classList.toggle('pulse', s.tickets >= B.TICKET_COST && !B.pairs(s))
   }
 
-  function guideAt(i) {
-    const key = i + '/' + s.cells.length
-    if (key === tutKey) return
+  function renderGuide(task) {
+    const key = task ? [task.step, task.cells, task.text, s.cells.length].join('/') : 'off'
+    if (tutKey === key && task?.step !== 'buy') return
+    const reset = tutKey !== key
     tutKey = key
-    guide.innerHTML = ''
-    if (i < 0) return
-    const cell = cells[i]
-    guide.innerHTML = icon('hand')
-    guide.firstChild.style.left = (grill.offsetLeft + cell.offsetLeft + cell.offsetWidth * .5 - 10) + 'px'
-    guide.firstChild.style.top = (grill.offsetTop + cell.offsetTop + cell.offsetHeight * .5 - 4) + 'px'
+    if (!task) {
+      guide.hidden = true
+      guide.replaceChildren()
+      delete guide.dataset.step
+      delete guide.dataset.drag
+      delete guide.dataset.target
+      return
+    }
+    const targets = task.cells ? task.cells.map(i => cells[i]) : [document.querySelector(task.target)]
+    const first = targets[0]
+    const base = game.getBoundingClientRect()
+    const boxes = targets.map(el => {
+      const r = el.getBoundingClientRect()
+      return { x: (r.left - base.left) / scale, y: (r.top - base.top) / scale, w: r.width / scale, h: r.height / scale }
+    })
+    const start = center(first)
+    const end = center(targets[targets.length - 1])
+    const dx = end.x - start.x, dy = end.y - start.y
+    const tab = first.parentNode === $('nav')
+    let tilt = -18
+    if (tab) {
+      start.y -= boxes[0].h * .22
+      tilt = -153
+    } else if (first === $('rack')) {
+      tilt = -72
+    } else if (!task.cells) {
+      start.x = center(first.querySelector('.icon')).x
+      start.y += boxes[0].h * .29
+    } else if (Math.max(start.y, end.y) > center($('control')).y - 66) {
+      tilt = -53
+    }
+    if (reset) {
+      guide.dataset.step = task.step
+      guide.dataset.target = task.target || task.cells.map(i => '[data-cell="' + i + '"]').join(',')
+      guide.dataset.drag = task.drag || ''
+      const path = task.drag ? '<span id="guidePath"><i></i></span>' : ''
+      const note = task.step === 'buy' ? '<b id="guideNote">' + task.text + '</b>' : ''
+      guide.innerHTML = boxes.map(() => '<i class="guide-target"></i>').join('') + path +
+        '<span id="guideTip">' + icon('hand') + '</span>' + note
+      guide.hidden = false
+    }
+    const style = guide.style
+    style.setProperty('--x', start.x + 'px')
+    style.setProperty('--y', start.y + 'px')
+    style.setProperty('--dx', dx + 'px')
+    style.setProperty('--dy', dy + 'px')
+    style.setProperty('--length', Math.hypot(dx, dy) + 'px')
+    style.setProperty('--angle', Math.atan2(dy, dx) + 'rad')
+    style.setProperty('--tilt', tilt + 'deg')
+    const marks = guide.querySelectorAll('.guide-target')
+    boxes.forEach(({x, y, w, h}, i) => {
+      marks[i].style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px'
+    })
+    if (task.step === 'buy') $('guideNote').style.top = Math.max(8, (sheet.getBoundingClientRect().top - base.top) / scale - 48) + 'px'
   }
 
   function renderHint() {
+    if (points.size) {
+      guide.hidden = true
+      tutKey = ''
+      return
+    }
+    const task = Tutorial.goal(s, dialog)
     const st = s.stats
-    let hint = '', i = -1
-    if (s.rack.count >= B.stat(s, 3) && s.trip) {
-      hint = s.trip.paid ? 'Full! Tap to rush delivery' : 'Sending your batch…'
-    } else if (st.placed === 0 && !s.started) {
-      i = 1
-      hint = 'Tap or swipe to add eggs!'
-    } else if (!st.heated && !st.packed && s.cells.some(c => c.phase === 1)) {
-      i = s.cells.findIndex(c => c.phase === 1)
-      hint = 'Tap again to flip!'
-    } else if (st.packed < 2 && s.cells.some(c => c.phase === 2)) {
-      i = s.cells.findIndex(c => c.phase === 2 && c.packed)
-      if (i < 0) i = s.cells.findIndex(c => c.phase === 2)
-      hint = s.cells[i].packed ? 'One more tap to pack!' : 'Tap green checks twice!'
-    } else if (!st.draws && s.tickets >= B.TICKET_COST) {
-      hint = icon('ticket') + 'Draw a recipe below!'
-    } else if (!st.merges && B.pairs(s)) {
-      hint = 'Merge the two eggs!'
-    } else if (s.tickets >= 15 && !s.combo && !drawHold) {
+    let hint
+    if (task && !dialog) {
+      hint = task.text
+    } else if (s.trip?.waiting) {
+      hint = 'Tap to send this batch!'
+    } else if (s.rack.count >= B.stat(s, 3) && s.trip) {
+      hint = s.rack.queued ? 'Queued! Tap food to rush' : 'Tap to send on return'
+    } else if (s.trip && !s.trip.paid) {
+      hint = 'Sending your batch…'
+    } else if (!st.sales && s.rack.count) {
+      hint = 'Tap when the counter is full'
+    } else if (!st.draws && st.sales && s.tickets < B.TICKET_COST) {
+      hint = icon('ticket') + 'Deliver again for tickets'
+    } else if (s.tickets >= 15 && !drawHold) {
       hint = icon('ticket') + 'Hold Draw for more cards!'
     } else if (s.cells.some(c => c.gold && c.phase === 2)) {
       hint = icon('crown') + 'Pack gold by hand for ×6!'
-    } else if (st.packed && !st.sales) {
-      hint = 'Fill the counter for delivery!'
+    } else if (st.merges && !s.bots.some(Boolean)) {
+      hint = B.locked(s, 0) ? 'Dropper · ' + st.sales + ' / ' + B.machines[0][2] + ' trips' : 'Dropper · ' + icon('coin') + ' ' + num(s.coins) + ' / ' + num(B.cost(s, 0, true))
     } else {
       hint = icon('food' + s.best) + cardName(s.best) + ' · ' + icon('coin') + ' ' + num(B.price(s, s.best))
     }
-    guideAt(i)
+    $('readout').classList.toggle('guiding', !!task && !dialog)
     html($('hint'), hint)
+    renderGuide(task)
   }
 
   function render() {
@@ -258,9 +321,9 @@
     renderRack()
     renderDocks()
     renderWallet()
-    renderHint()
     renderCards()
     if (dialog) drawSheet()
+    renderHint()
   }
 
   function motion(el, frames, duration, delay = 0, ease = 'ease-out') {
@@ -401,7 +464,8 @@
       return
     }
     if (type === 'depart') {
-      motion($('scooter'), [{ transform: 'translateX(0)' }, { transform: 'translateX(-22px) rotate(-6deg)', offset: .32 }, { transform: 'translateX(185px)' }], 860, 110, 'ease-in')
+      const duration = Math.min(780, Math.max(300, (a.time - B.TRIP + B.DELIVERY) * 950))
+      motion($('scooter'), [{ transform: 'translateX(0)' }, { transform: 'translateX(-22px) rotate(-6deg)', offset: .32 }, { transform: 'translateX(185px)' }], duration, 0, 'ease-in')
       Sizzle.play('depart')
       return
     }
@@ -661,44 +725,71 @@
     })
   }
 
-  function tapCell(i) {
+  function gesture() {
+    return { hits: {}, demo: guide.dataset.drag }
+  }
+
+  function tapCell(i, input = gesture()) {
     if (dialog || !cells[i]) return
     updateTime()
-    B.act(s, i, true, onEvent)
+    if (dialog) return
+    B.act(s, i, true, (type, data) => {
+      if (data.manual) Tutorial.action(s, input, type)
+      onEvent(type, data)
+    })
     render()
     if (Date.now() - lastSave > 350) record()
   }
 
   function wireGrill() {
-    const trace = (p, x, y) => {
-      const gx = (x - p.rect.left) / p.rect.width
-      const gy = (y - p.rect.top) / p.rect.height
-      if (gx < 0 || gx >= 1 || gy < 0 || gy >= 1) return
-      const i = Math.floor(gy * p.n) * p.n + Math.floor(gx * p.n)
-      if (p.seen.has(i)) return
-      p.seen.add(i)
-      tapCell(i)
-      if (p.seen.size > 1 && s.motion) {
-        const r = game.getBoundingClientRect()
-        const trail = fxNode({ x: (x - r.left) / scale, y: (y - r.top) / scale }, 'trail', '', 28)
-        transient(trail, [{ transform: 'translate(-50%,-50%)' }, { transform: 'translate(-50%,-50%) scale(1.7)', opacity: 0 }], 320)
+    function trace(p, x, y) {
+      const dx = x - p.x, dy = y - p.y
+      const hits = []
+      for (const tile of p.tiles) {
+        if (p.seen.has(tile.i)) continue
+        const { left, top, right, bottom } = tile
+        if (!dx && (x < left || x > right) || !dy && (y < top || y > bottom)) continue
+        const entryX = dx ? ((dx > 0 ? left : right) - p.x) / dx : 0
+        const exitX = dx ? ((dx > 0 ? right : left) - p.x) / dx : 1
+        const entryY = dy ? ((dy > 0 ? top : bottom) - p.y) / dy : 0
+        const exitY = dy ? ((dy > 0 ? bottom : top) - p.y) / dy : 1
+        const entry = Math.max(0, entryX, entryY)
+        if (entry <= Math.min(1, exitX, exitY)) hits.push({ i: tile.i, entry })
       }
+      hits.sort((a, b) => a.entry - b.entry)
+      for (const { i, entry } of hits) {
+        p.seen.add(i)
+        tapCell(i, p)
+        if (p.seen.size > 1 && s.motion) {
+          const r = game.getBoundingClientRect()
+          const point = { x: (p.x + dx * entry - r.left) / scale, y: (p.y + dy * entry - r.top) / scale }
+          const trail = fxNode(point, 'trail', '', 28)
+          transient(trail, [{ transform: 'translate(-50%,-50%)' }, { transform: 'translate(-50%,-50%) scale(1.7)', opacity: 0 }], 320)
+        }
+      }
+      p.x = x
+      p.y = y
     }
     const move = e => {
       const p = points.get(e.pointerId)
       if (!p) return
-      const dx = e.clientX - p.x, dy = e.clientY - p.y
-      const stride = Math.min(p.rect.width, p.rect.height) / (p.n * 3)
-      const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / stride))
-      for (let j = 1; j <= steps; j++) trace(p, p.x + j * dx / steps, p.y + j * dy / steps)
-      p.x = e.clientX
-      p.y = e.clientY
+      for (const sample of e.getCoalescedEvents?.() || []) trace(p, sample.clientX, sample.clientY)
+      trace(p, e.clientX, e.clientY)
     }
     grill.addEventListener('pointerdown', e => {
       if (dialog || e.button !== 0) return
       e.preventDefault()
       grill.setPointerCapture(e.pointerId)
-      const p = { x: e.clientX, y: e.clientY, n: B.stat(s, 2), rect: grill.getBoundingClientRect(), seen: new Set() }
+      const n = B.stat(s, 2)
+      const r = grill.getBoundingClientRect()
+      const gap = parseFloat(getComputedStyle(grill).gap) * scale
+      const w = (r.width + gap) / n, h = (r.height + gap) / n
+      const tiles = cells.map((_, i) => {
+        const left = r.left + i % n * w
+        const top = r.top + Math.floor(i / n) * h
+        return { i, left, top, right: left + w - gap, bottom: top + h - gap }
+      })
+      const p = { ...gesture(), x: e.clientX, y: e.clientY, tiles, seen: new Set() }
       points.set(e.pointerId, p)
       trace(p, p.x, p.y)
     })
@@ -706,7 +797,10 @@
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       grill.addEventListener(name, e => {
         if (name === 'pointerup') move(e)
-        if (points.delete(e.pointerId)) record()
+        if (points.delete(e.pointerId)) {
+          renderHint()
+          record()
+        }
       })
     }
     grill.addEventListener('click', e => {
@@ -795,14 +889,14 @@
       `<button class="setting" data-act="toggle" data-key="${key}" aria-pressed="${s[key]}"><b>${title}</b><span class="switch">${s[key] ? 'ON' : 'OFF'}</span></button>`).join('')
     return '<div class="shop">' + choices + '</div>' +
       '<div class="optionLine">' + action('help', 'How to play', 'blue') + action('reset', 'Reset', 'red') + '</div>' +
-      info('Sizzle Bay · v0.1.0<br>' + (blockedStore ? 'Storage blocked. Progress lasts until you close this tab.' : 'Progress is saved on this device.'))
+      info('Sizzle Bay · v0.1.2<br>' + (blockedStore ? 'Storage blocked. Progress lasts until you close this tab.' : 'Progress is saved on this device.'))
   }
 
   function helpPage() {
     const entries = [
-      ['tap', 'Tap or swipe', 'Add food, tap to flip it, then tap twice on a green check to pack it. Swipe through a whole row.'],
-      ['scooter', 'Full batches', 'The courier takes a full counter automatically. Tap ready food to call them back faster if the counter fills up again.'],
-      ['fire', 'Manual bonus', 'Chain taps for up to +50% on hand-packed dishes. Critical taps double heat or sale value.'],
+      ['tap', 'Tap or drag', 'Tap an empty burner to add food. Drag across a row to fill or flip it. On green checks, tap twice or drag across twice to pack.'],
+      ['scooter', 'Full batches', 'Tap the full counter to send the courier, or let them leave automatically. Tap ready food to speed up the return when full.'],
+      ['fire', 'Manual bonus', 'Critical taps double heat or sale value. Upgrade Tap Power to land more critical hits.'],
       ['crown', 'Golden dishes', 'Pack gold yourself for ×6 value. The Grabber waits 4 seconds, then packs it for ×3.'],
       ['cards', 'Draw and merge', 'Hold Draw for multiple cards. Drag matches together or use Merge All. Claim prizes in Recipes.'],
       ['bot0-2', 'Keep cooking', 'Machines work while you’re away. The pier also pays tips every 30 seconds offline, up to 2 hours.']
@@ -819,7 +913,7 @@
       + row('Tickets per trip', price(B.ticketsFor(cap), 'ticket'))
       + (t && !t.paid ? row('On the road', price(t.cash)) : '')
       + row('Deliveries made', num(s.stats.sales)) + row('Total sales', price(s.stats.earned))
-      + info('A full counter sends the courier out automatically. Collect coins and tickets when the batch arrives.')
+      + info('Tap a full counter to send the courier right away, or wait for auto pickup. Deliveries earn coins and tickets.')
       + '<div class="optionLine">' + action('cargo', 'Upgrade cargo', 'blue') + '</div>'
   }
 
@@ -883,10 +977,15 @@
     dialog = name
     dialogData = data
     sheetKey = ''
+    if (name === 'upgrades' && !s.tutorial.upgrades) {
+      s.tutorial.upgrades = true
+      record()
+    }
     drawSheet()
     sheet.querySelector('.sheet-body').scrollTop = 0
     motion(sheet, [{ transform: 'translateY(25px) scale(.93)', opacity: .7 }, { transform: 'scale(1.02)', offset: .75 }, { transform: 'scale(1)' }], 210)
     sheet.querySelector('.exit')?.focus({ preventScroll: true })
+    renderHint()
   }
 
   function closePage() {
@@ -916,7 +1015,7 @@
       if (m.to === 'counter') bounce($('rack'))
       const tips = {
         grill: m.key === 'gold' ? 'Look for a gold crown. Pack it for ×6!' : 'Tap a cooked dish twice to pack it.',
-        counter: 'Pack ' + (B.stat(s, 3) - s.rack.count) + ' more for the next trip.',
+        counter: s.trip?.waiting ? 'Tap the full counter to send!' : s.trip ? 'Your batch is on the way!' : counterHint(),
         draw: 'Spend ' + B.TICKET_COST + ' tickets on Draw.',
         merge: 'Make a pair, then tap Merge All.'
       }
@@ -1001,6 +1100,7 @@
   function reset() {
     points.clear()
     s = B.fresh()
+    Tutorial.restore(s)
     trayKey = goalKey = rackKey = docksKey = tutKey = ''
     applyPreferences()
     lastClock = Date.now()
@@ -1011,13 +1111,37 @@
     record()
   }
 
+  function counterHint() {
+    return 'Pack <b id="counterLeft">' + (B.stat(s, 3) - s.rack.count) + '</b> more. Tap the full counter to send!'
+  }
+
+  function counterTap() {
+    if (B.send(s, onEvent)) {
+      s.tutorial.counter = true
+      s.tutorial.sent = true
+      if (s.rack.queued) message('The courier will take this batch on return.')
+      render()
+      record()
+      return
+    }
+    if (s.trip && !s.trip.paid) return message('Your batch is on the way!')
+    if (!s.tutorial.counter && s.rack.count && !s.stats.sales) {
+      s.tutorial.counter = true
+      render()
+      record()
+      return message(counterHint(), 2400)
+    }
+    openPage('rack')
+  }
+
   function handleButton(btn) {
     const { act, open, id, key } = btn.dataset
     if (open) return openPage(open)
     const i = Number(id)
     switch (act) {
       case 'close': case 'cancel': return closePage()
-      case 'settings': case 'reset': case 'help': case 'rack': return openPage(act)
+      case 'settings': case 'reset': case 'help': return openPage(act)
+      case 'rack': return counterTap()
       case 'cargo': return openPage('upgrades')
       case 'tickets': return message('Earn tickets on deliveries. Use ' + icon('ticket') + ' <b>' + B.TICKET_COST + '</b> to draw a card.')
       case 'mission': return missionTap()
@@ -1140,6 +1264,7 @@
       document.head.appendChild(manifest)
     }
     s = load()
+    Tutorial.restore(s)
     if (!s.started && matchMedia('(prefers-reduced-motion: reduce)').matches) s.motion = false
     staticArt()
     fit()
@@ -1151,6 +1276,10 @@
     record()
     if (result) openPage('away', result)
     game.classList.add('loaded')
+    document.fonts.ready.then(() => {
+      tutKey = ''
+      renderHint()
+    })
     if (blockedStore) message('Saving is blocked in this browser.', 3400)
     window.addEventListener('pagehide', suspend)
     window.addEventListener('pageshow', resume)
@@ -1158,7 +1287,7 @@
     if (document.hidden) suspend()
     else frame()
     if ('serviceWorker' in navigator && location.protocol !== 'file:' && window.isSecureContext) {
-      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {})
+      navigator.serviceWorker.register('./sw.js?v=0.1.2', { updateViaCache: 'none' }).catch(() => {})
     }
   }
 

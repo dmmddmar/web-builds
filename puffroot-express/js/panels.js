@@ -93,15 +93,15 @@ const Panels = (() => {
     return `<div class="brand">${rabbit()}<div><h3>Puffroot Express</h3><p>${s.count.trips} trains · ${money(s.count.picked)} crops</p></div></div>
       <div class="settingsBox">${flip(s,"sound","Sound effects")}${flip(s,"motion","Animations")}</div>
       <div class="panelActions">${button("How to play","guide","blue")}${button("Start over","reset","coral")}</div>
-      <div class="tip" id="saveNote">Progress saved on this device · v0.2.0</div>`
+      <div class="tip" id="saveNote">Progress saved on this device · v0.2.2</div>`
   }
   function guide() {
     return '<div class="guideList">'+[
-      ["seed","Plant","Tap empty beds. Swipe a row to work several beds at once."],
-      ["drop","Water","Tap sprouts to speed them up. Blue bars show growth."],
-      ["crop0","Pick","Tap ripe crops until the green marks are gone. Keep going for up to ×1.6."],
+      ["seed","Plant","Tap an empty bed or drag across a row to plant several seeds."],
+      ["drop","Water","Tap or drag over sprouts to water them. Blue bars show growth."],
+      ["crop0","Pick","Tap ripe crops or drag across them. Repeat until the marks disappear."],
       ["gold0","Catch gold","Gold pays ×9 by hand or ×3 by drone. Critical picks double the price."],
-      ["wagon","Deliver","Pip takes a full car to market. Each trip pays coins and petals."],
+      ["wagon","Deliver","Crops fill the car. Tap the full car to send it now or let Pip leave automatically. Earn coins and petals."],
       ["packet","Grow new crops","Draw seeds with petals. Drag a pair together, tap both or use Merge All. Claim gifts in the Crop Book."],
       ["drill1","Automate","Buy machines after 4, 9 and 16 trips. Helpers take a 5-minute shift."],
       ["coin","While away","Your crew keeps working for up to 2 hours. The farm stand pays for one top crop every 30s."]
@@ -114,7 +114,7 @@ const Panels = (() => {
         <div><h3>On board</h3><b>${icon("coin")}${money(earned)}</b></div>
         <div><h3>Petals per trip</h3><b>${icon("flower")}+${f.petals(s)}</b></div>
         <div><h3>Freight bonus</h3><b>+${s.level.wagon*8}%</b></div></div>
-      <p class="tip">Pip leaves when the car fills up. Keep picking while the train is away.</p>
+      <p class="tip">Tap the full car to send it now. Pip also leaves automatically. Keep picking for the next trip.</p>
       <div class="panelActions">${button("Upgrade car","tools")}</div>`
   }
   function away(s,result) {
@@ -189,6 +189,7 @@ const Panels = (() => {
   }
   function close() {
     if (!name) return
+    el("buyHint").hidden = true
     name = ""
     el("shade").hidden = true
     el("content").replaceChildren()

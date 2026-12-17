@@ -7,11 +7,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Sizzle Bay</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="game.css">
-  <script defer src="js/bay.js"></script>
-  <script defer src="js/art.js"></script>
-  <script defer src="js/audio.js"></script>
-  <script defer src="js/game.js"></script>
+  <link rel="stylesheet" href="game.css?v=0.1.2">
+  <script defer src="js/bay.js?v=0.1.2"></script>
+  <script defer src="js/tutorial.js?v=0.1.2"></script>
+  <script defer src="js/art.js?v=0.1.2"></script>
+  <script defer src="js/audio.js?v=0.1.2"></script>
+  <script defer src="js/game.js?v=0.1.2"></script>
 </head>
 <body>
   <div id="screen">
@@ -48,7 +49,6 @@
         <div id="stove">
           <div id="topPlate">
             <div id="grill" role="group" aria-label="Grill"></div>
-            <div id="guide"></div>
           </div>
           <div id="control">
             <i data-art="dial"></i>
@@ -73,6 +73,7 @@
       </nav>
       <div id="overlay" hidden><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="heading"></div></div>
       <div id="effects" aria-hidden="true"></div>
+      <div id="guide" hidden aria-hidden="true"></div>
       <div id="toast" aria-live="polite"></div>
     </main>
   </div>

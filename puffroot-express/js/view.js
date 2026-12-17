@@ -33,7 +33,6 @@ const FarmView = (() => {
   }
   let motion = true
   let chosen = null
-  let guideDone = false
   let hint = ""
   let until = 0
   let toastId
@@ -92,16 +91,25 @@ const FarmView = (() => {
   function wagon(s) {
     const trip = s.train
     const left = trip ? trip.end - s.t : 0
-    const onRoad = !!trip && left >= f.travel*.47
-    const car = onRoad ? trip : s.crate
-    const cap = onRoad ? trip.n : f.capacity(s)
-    const quote = onRoad ? trip.pay : Math.round(car.sum*(1+s.level.wagon*.08))
+    const waiting = f.waiting(s)
+    const moving = trip && !waiting ? trip : null
+    const duration = trip ? trip.end-trip.depart : 0
+    const loaded = waiting || moving && motion && left>=duration*.47
+    const car = loaded ? trip : s.crate
+    const cap = loaded ? trip.n : f.capacity(s)
+    const quote = loaded ? trip.pay : Math.round(car.sum*(1+s.level.wagon*.08))
     const engine = el("engine")
-    if (currentTrip !== trip) {
-      currentTrip = trip
+    if (keyOf(el("station"),waiting?"send":moving?"travel":"details")) {
+      el("platform").classList.toggle("waiting",waiting)
+      el("readyCar").hidden = !waiting
+      el("station").setAttribute("aria-label",waiting?"Send the full freight car now":moving?"Train in transit":"Train details")
+    }
+    if (currentTrip !== moving) {
+      currentTrip = moving
       engine.classList.remove("go")
-      if (trip) {
-        engine.style.animationDelay = (left-f.travel)+"s"
+      if (moving) {
+        engine.style.animationDuration = duration+"s"
+        engine.style.animationDelay = (left-duration)+"s"
         void engine.offsetWidth
         engine.classList.add("go")
       }
@@ -112,7 +120,7 @@ const FarmView = (() => {
     const amount = el("quote").querySelector("b")
     set(amount,compact(quote))
     if (keyOf(amount,quote>=1000)) amount.style.fontSize = quote >= 1000 ? ".79em" : "1em"
-    el("journey").hidden = !(trip && left < 1.94 && left > .67 && motion)
+    el("journey").hidden = !(moving && left < duration*.74 && left > duration*.26 && motion)
     if (!el("journey").hidden && keyOf(el("journey"),car.n+"-"+cap+"-"+s.crate.n)) {
       el("journey").innerHTML = icon("wagon")+"Next load &nbsp;"+s.crate.n+" / "+f.capacity(s)
     }
@@ -176,18 +184,6 @@ const FarmView = (() => {
       field.innerHTML = rep(w*w,i=>`<button class="tile" data-tile="${i}" style="--phase:-${(i*.27)%1.6}s"></button>`)
     }
     s.field.forEach((p,i)=>tile(s,p,i))
-    if (!guideDone) {
-      const guide = el("guide")
-      const i = s.field.indexOf(null)
-      if (s.count.planted === 0 && !s.count.trips && i>=0) {
-        guide.hidden = false
-        guide.style.left = (i%w+.23)*100/w + "%"
-        guide.style.top = (Math.floor(i/w)+.43)*100/w + "%"
-      } else {
-        guideDone = true
-        guide.hidden = true
-      }
-    }
     const workers = el("workers")
     const levels = f.jobs.map(k=>[s.level[k],f.helperTime(s,k)>0].join(":")).join()
     if (keyOf(workers,levels)) {
@@ -210,13 +206,12 @@ const FarmView = (() => {
     const m = f.current(s)
     let text
     if (hint && s.t < until) text = hint
-    else if (!s.count.planted) text = "Tap or swipe to plant seeds"
-    else if (!s.count.watered && s.field.some(p=>p && p.ripe>s.t)) text = icon("drop")+"Tap sprouts to water"
-    else if (!s.count.picked && s.field.some(p=>p && p.ripe<=s.t)) text = "Tap ripe crops twice to pick"
-    else if (!s.count.merges && f.canMerge(s)) text = "A pair! Tap Merge All"
-    else if (!s.count.draws && s.flowers >= f.flowerCost) text = icon("flower")+"Draw a seed below"
+    else if (f.waiting(s)) text = icon("wagon")+"Full car! Tap to send now"
+    else if (s.train && !s.count.trips) text = icon("flower")+"Deliveries earn coins and petals"
     else if (s.field.some(p=>p?.gold && p.ripe<=s.t)) text = icon("gem")+"Hand-pick gold for ×9"
-    else if (!s.count.trips) text = icon("wagon")+"Fill the car to sell"
+    else if (!s.count.trips) text = icon("wagon")+"Pick "+(f.capacity(s)-s.crate.n)+" more to fill the car"
+    else if (!s.level.drill && s.count.merges && !f.unlocked(s,"drill")) text = icon("drill1")+"Planter unlocks after "+f.bots.drill.gate+" trips"
+    else if (!s.level.drill && f.unlocked(s,"drill") && !f.canBuy(s,"drill")) text = icon("drill1")+"Save "+icon("coin")+f.cost(s,"drill")+" for a planter"
     else if (m?.action === "book" && !m.done) text = icon("book")+"Claim a book reward"
     else text = crop(s.best)+f.crops[s.best].name+icon("coin")+money(f.price(s,s.best))
     choose(el("advice"),text)
@@ -466,9 +461,8 @@ const FarmView = (() => {
     clearTimeout(findId)
     clearTimeout(paidId)
     clearTimeout(toastId)
-    for (const id of ["payment","toast","discovery","guide"]) el(id).hidden = true
+    for (const id of ["payment","toast","discovery"]) el(id).hidden = true
     el("effects").replaceChildren()
-    guideDone = false
     chosen = null
     hint = ""
     until = 0

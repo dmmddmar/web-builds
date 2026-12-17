@@ -17,6 +17,7 @@
   <script defer src="js/sound.js"></script>
   <script defer src="js/view.js"></script>
   <script defer src="js/panels.js"></script>
+  <script defer src="js/tutorial.js"></script>
   <script defer src="js/play.js"></script>
 </head>
 <body>
@@ -42,12 +43,11 @@
       <section id="garden" aria-label="Farm">
         <div id="ribbon">
           <div id="advice"></div>
-          <div id="payment" aria-live="polite" hidden></div>
+          <div id="lesson" role="status" hidden></div>
         </div>
         <div id="patch">
           <div id="field" aria-label="Field"></div>
           <div id="workers"></div>
-          <div id="guide" data-icon="pointer" aria-hidden="true" hidden></div>
         </div>
       </section>
       <section id="platform" aria-label="Station">
@@ -60,6 +60,7 @@
           </div>
         </div>
         <div id="journey" hidden></div>
+        <div id="readyCar" hidden>Send!</div>
         <button id="station" aria-label="Train details" data-open="station"></button>
       </section>
       <section id="nursery" aria-label="Seed bench">
@@ -81,10 +82,16 @@
         <button data-open="book" id="book"><span data-icon="book"></span>Crop Book</button>
       </nav>
       <div id="effects" class="surface" aria-hidden="true"></div>
+      <div id="payment" aria-live="polite" hidden></div>
       <div id="discovery" hidden></div>
+      <div id="coach" class="surface" aria-hidden="true" hidden>
+        <div id="route" hidden><span></span><i></i></div>
+        <div id="fingertip"><div id="guide" data-icon="pointer"></div></div>
+      </div>
       <div id="shade" class="surface" hidden>
         <section id="panel" role="dialog" aria-modal="true" aria-labelledby="modalName">
           <header><h2 id="modalName"></h2><button class="round" id="close" data-action="close" data-icon="close" aria-label="Close"></button></header>
+          <div id="buyHint" role="status" hidden></div>
           <div id="content"></div>
         </section>
       </div>

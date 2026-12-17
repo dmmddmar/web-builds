@@ -33,6 +33,7 @@
   function show() {
     ui.update(state)
     panel.refresh(state)
+    if (!swipes.size) Tutorial.render(state,panel.name)
   }
   function commit() {
     show()
@@ -48,16 +49,26 @@
     selection = null
     ui.select(state,null)
   }
-  function open(id, data) {
+  function cancelField() {
     swipes.clear()
+    el("coach").classList.remove("touching")
+  }
+  function open(id, data) {
+    cancelField()
     dropGhost()
     stopHold()
     deselect()
     panel.open(state,id,data)
+    if (panel.name==="tools" && !state.tutorial.tools) {
+      state.tutorial.tools = true
+      save()
+    }
+    Tutorial.render(state,panel.name)
   }
   function dismiss() {
     adLeft = 0
     panel.close()
+    Tutorial.render(state,panel.name)
   }
   function restore() {
     const elapsed = Math.max(0,(now-state.saved)/1000)
@@ -107,7 +118,7 @@
   function sleep() {
     if (asleep) return
     tick()
-    swipes.clear()
+    cancelField()
     dropGhost()
     stopHold()
     if (panel.name==="ad") dismiss()
@@ -130,35 +141,42 @@
     } catch {}
     restore()
   }
-  function interact(i) {
+  function interact(i,gesture) {
     const result = f.touch(state,i,sfx)
+    Tutorial.record(state,result,gesture)
     if (result==="full") hintFor(state,"The next car is full!",1.6)
     if (result==="pick" && !state.count.trips && state.crate.n>0) bounce(el("load"),1.07)
     return result
   }
   function swipeTo(event,gesture) {
-    const field = gesture.rect
-    const w = f.size(state)
-    const x = (event.clientX-field.left)*w/field.width
-    const y = (event.clientY-field.top)*w/field.height
+    const x = event.clientX
+    const y = event.clientY
     const px = gesture.x ?? x
     const py = gesture.y ?? y
-    const steps = Math.max(1,Math.ceil(Math.hypot(x-px,y-py)*8))
-    let changed = false
-    for (let j=1;j<=steps;j++) {
-      const col = Math.floor(px+(x-px)*j/steps)
-      const row = Math.floor(py+(y-py)*j/steps)
-      if (col<0 || col>=w || row<0 || row>=w) continue
-      const i = row*w + col
-      if (gesture.keys.has(i)) continue
-      gesture.keys.add(i)
-      if (!changed) tick()
-      interact(i)
-      changed = true
-    }
+    const dx = x-px
+    const dy = y-py
+    const hits = []
+    gesture.beds.forEach(({left,right,top,bottom},i)=>{
+      if (gesture.keys.has(i)) return
+      if (!dx && (px<left || px>right)) return
+      if (!dy && (py<top || py>bottom)) return
+      const enterX = dx ? ((dx>0?left:right)-px)/dx : 0
+      const leaveX = dx ? ((dx>0?right:left)-px)/dx : 1
+      const enterY = dy ? ((dy>0?top:bottom)-py)/dy : 0
+      const leaveY = dy ? ((dy>0?bottom:top)-py)/dy : 1
+      const entry = Math.max(0,enterX,enterY)
+      if (entry<=Math.min(1,leaveX,leaveY)) hits.push({i,entry})
+    })
     gesture.x = x
     gesture.y = y
-    if (changed) show()
+    if (!hits.length) return
+    tick()
+    hits.sort((a,b)=>a.entry-b.entry)
+    for (const {i} of hits) {
+      gesture.keys.add(i)
+      interact(i,gesture)
+    }
+    show()
   }
   function wireField() {
     const field = el("field")
@@ -167,7 +185,8 @@
       e.preventDefault()
       deselect()
       field.setPointerCapture(e.pointerId)
-      const gesture = {rect:rect(field),keys:new Set()}
+      const gesture = {beds:Array.from(field.children,bed=>rect(bed)),keys:new Set()}
+      el("coach").classList.add("touching")
       swipes.set(e.pointerId,gesture)
       swipeTo(e,gesture)
     })
@@ -176,14 +195,15 @@
       if (!gesture) return
       const events = e.getCoalescedEvents?.()
       if (events?.length) for (const pt of events) swipeTo(pt,gesture)
-      else swipeTo(e,gesture)
+      swipeTo(e,gesture)
     })
     for (const type of ["pointerup","pointercancel","lostpointercapture"]) field.addEventListener(type,e=>{
       const gesture = swipes.get(e.pointerId)
       if (!gesture) return
       if (type==="pointerup") swipeTo(e,gesture)
       swipes.delete(e.pointerId)
-      save()
+      if (!swipes.size) el("coach").classList.remove("touching")
+      commit()
     })
     field.addEventListener("click",e=>{
       const node = e.target.closest("[data-tile]")
@@ -394,6 +414,18 @@
     if (panel.name && !b.closest("#panel")) return
     tick()
     const cmd = b.dataset.action
+    if (b.id==="station") {
+      if (f.send(state,sfx)) return commit()
+      if (state.train) return
+      if (el("coach").dataset.step==="load") {
+        state.tutorial.load = true
+        Sounds.play("tap")
+        bounce(el("carInfo"))
+        const capacity = f.capacity(state)
+        toast(icon("wagon")+state.crate.n+" / "+capacity+" · Pick "+(capacity-state.crate.n)+" more")
+        return commit()
+      }
+    }
     if (b.dataset.open) {
       Sounds.play("tap")
       open(b.dataset.open)
@@ -437,7 +469,7 @@
   document.addEventListener("contextmenu",e=>e.preventDefault())
   el("game").addEventListener("click",operate)
   el("shade").addEventListener("click",e=>{ if (e.target===el("shade")) dismiss() })
-  window.addEventListener("blur",()=>{swipes.clear();stopHold();dropGhost();if(!asleep) save()})
+  window.addEventListener("blur",()=>{cancelField();stopHold();dropGhost();if(!asleep) save()})
   window.addEventListener("pagehide",sleep)
   window.addEventListener("pageshow",wake)
   document.addEventListener("visibilitychange",()=>document.hidden?sleep():wake())

@@ -1,8 +1,8 @@
-const name = "puffroot-express-0.2.1-e27d0f5f42d0"
+const name = "puffroot-express-0.2.2-9b783e86d718"
 const files = [
   "./index.html","./play.css","./icon.svg","./manifest.webmanifest",
   "./assets/nunito.woff2","./assets/lilita.woff2",
-  "./js/farm.js","./js/art.js","./js/valley.js","./js/sound.js","./js/view.js","./js/panels.js","./js/play.js"
+  "./js/farm.js","./js/art.js","./js/valley.js","./js/sound.js","./js/view.js","./js/panels.js","./js/tutorial.js","./js/play.js"
 ]
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(name).then(cache=>cache.addAll(files)).then(()=>self.skipWaiting()))
