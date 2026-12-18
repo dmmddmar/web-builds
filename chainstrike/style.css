@@ -2880,10 +2880,12 @@ html:lang(ru) #gear-name { font-size: calc(21 * var(--px)); }
 #app.in-menu:not(.opening) .slot-ui, #app.in-menu:not(.opening) .parapet, #app.in-menu:not(.opening) #frost { visibility: hidden; }
 #app.stuck #fight { display: block; left: calc(608 * var(--u)); }
 #app.stuck .btn-pass { left: calc(208 * var(--u)); width: calc(380 * var(--u)); }
-.safe-gpu #app *, .safe-gpu #app *::before, .safe-gpu #app *::after {
+.safe-gpu #loading *, .safe-gpu #app *, .safe-gpu #app *::before, .safe-gpu #app *::after {
   filter: none !important;
-  box-shadow: none !important;
   text-shadow: none !important;
+}
+.safe-gpu #loading *, .safe-gpu #app :not(.card-stack), .safe-gpu #app :not(.pause-btn)::before, .safe-gpu #app *::after {
+  box-shadow: none !important;
 }
 .safe-gpu :is(#frost, .vignette) { display: none !important; }
 body.suspended * { animation-play-state: paused !important; }
@@ -2901,6 +2903,7 @@ body.suspended #app, #app[inert] { pointer-events: none; }
   @keyframes goo-out { from { transform: translateY(0); } to { transform: translateY(120%); } }
 }
 #app:is(.loading-screen, .in-menu):not(.opening) .slot-ui { display: none; }
+#app:is(.loading-screen, .in-menu):not(.opening):not(.menu-open):not(.inventory-open) .hud { display: none; }
 
 #app { --tabs-h: max(56px, calc(68 * var(--px))); --tabs-pad: var(--safe-bottom, env(safe-area-inset-bottom)); }
 #app.in-menu { overflow: clip; }
@@ -3044,7 +3047,7 @@ body.suspended #app, #app[inert] { pointer-events: none; }
   aspect-ratio: 1;
   transition: translate .18s ease, scale .18s ease;
 }
-.menu-tab .gear-icon { rotate: -9deg; }
+.menu-tab .gear-icon { rotate: -9deg; background: none; }
 .menu-tab > span {
   position: absolute;
   bottom: calc(5 * var(--px));
