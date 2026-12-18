@@ -50,7 +50,6 @@
     </div>
     <div class="block-badge hidden" id="hero-block"><i class="spr i-icon-shield"></i><b></b></div>
     <div class="hero-under" id="hero-under">
-      <span class="hero-burn hidden" id="hero-burn"></span>
       <span class="hero-burn hidden" id="forge-bonus"><i class="spr i-icon-sword"></i><b></b></span>
     </div>
 
@@ -156,13 +155,39 @@
     </div>
 
     <div class="overlay hidden" id="revive-popup">
-      <div class="panel revive-panel">
-        <h2>Revive?</h2>
-        <p>The hero gets back up with half HP and the fight goes on</p>
-        <button class="btn-restart go" id="revive-coins"><span></span></button>
-        <p class="revive-have" id="revive-have"></p>
-        <button class="btn-restart revive-ad" id="revive-ad"><i class="spr i-badge-video"></i><span></span></button>
-        <button class="btn-restart revive-giveup" id="revive-giveup">Give up</button>
+      <div class="revive-panel" role="dialog" aria-modal="true" aria-labelledby="revive-title" aria-describedby="revive-description">
+        <h2 id="revive-title">Revive?</h2>
+        <div class="revive-scene">
+          <div class="revive-art" aria-hidden="true">
+            <svg viewBox="0 0 220 124" fill="none">
+              <g id="revive-wing" stroke="#142344" stroke-width="3" stroke-linejoin="round">
+                <path d="M92 57C49 56 32 41 13 27 7 22 5 31 8 43Q11 55 21 62C18 72 26 82 40 85 43 99 64 103 85 93Z" fill="#b9ddff"/>
+                <path d="M10 28C34 48 52 54 88 59L78 91Q52 98 43 85L58 85Q25 80 23 62L42 68Q11 54 10 28" fill="#fff" stroke="none"/>
+                <path d="M21 62Q31 68 48 70M40 85Q48 87 58 86" stroke-linecap="round"/>
+              </g>
+              <use href="#revive-wing" transform="translate(220 0) scale(-1 1)"/>
+              <g transform="rotate(-8 110 17)">
+                <ellipse cx="110" cy="17" rx="33" ry="8" stroke="#48262a" stroke-width="10"/>
+                <ellipse cx="110" cy="17" rx="33" ry="8" stroke="#ffac10" stroke-width="6"/>
+                <ellipse cx="110" cy="16" rx="33" ry="8" stroke="#fff478" stroke-width="3"/>
+              </g>
+              <defs>
+                <path id="revive-flare" d="M0 -11Q1 -2 8 0Q1 2 0 11Q-1 2 -8 0Q-1 -2 0 -11Z" fill="#fff692"/>
+              </defs>
+              <use href="#revive-flare" transform="translate(43 22)"/>
+              <use href="#revive-flare" transform="translate(197 94) scale(.8)"/>
+              <use href="#revive-flare" transform="translate(182 16) scale(.6)"/>
+              <use href="#revive-flare" transform="translate(16 89) scale(.6)"/>
+            </svg>
+            <i class="spr i-icon-heart"></i>
+          </div>
+          <p id="revive-description"></p>
+        </div>
+        <div class="revive-actions">
+          <button class="primary-action" id="revive-coins"><i class="spr i-icon-coin" aria-hidden="true"></i><span></span></button>
+          <button class="primary-action" id="revive-ad"><i class="spr i-badge-video" aria-hidden="true"></i><span>Watch ad</span></button>
+        </div>
+        <button id="revive-giveup">Give up</button>
       </div>
     </div>
 
