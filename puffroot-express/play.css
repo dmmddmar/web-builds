@@ -77,24 +77,28 @@ svg{display:block;flex-shrink:0;overflow:visible}
 .pips i.used{background:#82472e}
 .gold .pips i:not(.used){background:#a45a1e}
 .gold .pips i.used{opacity:.22}
-#coach{z-index:34;pointer-events:none;--speed:2.05s;--tilt:-15deg}
+#coach{z-index:34;pointer-events:none;--size:6.5rem;--approach:2.2rem,1.9rem;--tilt:0deg;--glide:2.2s;--smooth:cubic-bezier(.333333,0,.666667,1)}
 #coach.touching{visibility:hidden}
-#coach.fromBottom{--tilt:-146deg}
-#coach[data-step="buy"]{--tilt:18deg}
+#coach.fieldStep{--size:min(6.6rem,calc(var(--bed) * .96))}
+#coach.fromBottom{--size:5.6rem;--tilt:-15deg;--approach:1.7rem,1.35rem}
+.low #coach.fromBottom{--size:5.25rem;--approach:1.45rem,.95rem}
+#coach[data-step="buy"]{--size:6rem}
 #fingertip{position:absolute;width:0;height:0;left:var(--x);top:var(--y)}
 #coach.fieldStep #fingertip:before{content:"";position:absolute;left:-.84rem;top:-.84rem;width:1.26rem;height:1.26rem;border-radius:50%;border:.21rem solid #fff9da;background:#ffbf472e;box-shadow:0 0 0 .14rem #63382a}
-#guide{position:absolute;width:5.35rem;height:5.35rem;pointer-events:none;transform-origin:44% 6%;transform:translate(-44%,-6%) rotate(var(--tilt));filter:drop-shadow(.08rem .19rem #49252d45)}
-#guide .icon{transform-origin:44% 6%;animation:showTap 1.27s ease-in-out infinite}
-#coach.dragging #guide .icon{animation:none}
-#coach.dragging #fingertip{animation:traceRow var(--speed) ease-in-out infinite}
+#glove{width:var(--size);transform-origin:0 0;filter:drop-shadow(0 6px 10px rgba(40,16,4,.4));animation:showTap 1.1s var(--smooth) infinite}
+#guide{display:block;width:100%;height:auto;transform-origin:4% 10%;transform:translate(-4%,-10%) rotate(var(--tilt))}
+#coach.dragging #glove{animation:grip var(--glide) var(--smooth) infinite}
+#coach.dragging #fingertip{animation:traceRow var(--glide) var(--smooth) infinite,fadeDrag var(--glide) var(--smooth) infinite}
 #route{position:absolute;left:var(--x);top:var(--y);height:.94rem;width:var(--distance);background:#754531cc;transform-origin:0 50%;transform:translateY(-50%) rotate(var(--angle));border-radius:1rem}
 #route span{position:absolute;inset:.23rem 0;background:repeating-linear-gradient(90deg,#fffbca 0 .53rem,transparent .53rem 1rem);border-radius:1rem}
-#route i{position:absolute;inset:.17rem 0;background:#ffda46;border-radius:1rem;transform-origin:left center;animation:drawTrail var(--speed) ease-in-out infinite}
+#route i{position:absolute;inset:.17rem 0;background:#ffda46;border-radius:1rem;transform-origin:left center;animation:drawTrail var(--glide) var(--smooth) infinite,fadeDrag var(--glide) var(--smooth) infinite}
 #route:before,#route:after{content:"";position:absolute;border-radius:50%;top:50%;width:1.1rem;height:1.1rem;transform:translate(-50%,-50%);background:#ffdf4f;border:.24rem solid var(--ink);box-shadow:0 0 0 .16rem #fff8cc;z-index:1}
 #route:after{left:100%}
-@keyframes showTap{0%,55%,100%{transform:scale(1)}25%,72%{transform:scale(.84)}}
-@keyframes traceRow{0%,16%{transform:translate(0,0);opacity:1}70%,84%{transform:translate(var(--dx),var(--dy));opacity:1}92%{transform:translate(var(--dx),var(--dy));opacity:0}93%{transform:translate(0,0);opacity:0}100%{transform:translate(0,0);opacity:1}}
-@keyframes drawTrail{0%,16%{transform:scaleX(0);opacity:1}70%,84%{transform:scaleX(1);opacity:1}92%{transform:scaleX(1);opacity:0}93%,100%{transform:scaleX(0);opacity:0}}
+@keyframes showTap{0%,100%{transform:translate(var(--approach)) scale(1)}35%,75%{transform:translate(0,0) scale(1)}52%{transform:translate(0,0) scale(.86)}}
+@keyframes grip{0%,8%,80%,100%{transform:scale(1)}18%,70%{transform:scale(.88)}}
+@keyframes traceRow{0%,18%{transform:translate(0,0)}70%,100%{transform:translate(var(--dx),var(--dy))}}
+@keyframes drawTrail{0%,18%{transform:scaleX(0)}70%,100%{transform:scaleX(1)}}
+@keyframes fadeDrag{0%,100%{opacity:0}10%,88%{opacity:1}}
 [data-guided]{outline:.28rem solid #fffced;outline-offset:.04rem}
 .tile[data-guided]{box-shadow:0 0 0 .45rem #e89929}
 #actions .press[data-guided],#content .press[data-guided],#nav button[data-guided]{outline:.33rem solid #faa934;outline-offset:.15rem}

@@ -254,16 +254,22 @@
     const end = center(targets[targets.length - 1])
     const dx = end.x - start.x, dy = end.y - start.y
     const tab = first.parentNode === $('nav')
-    let tilt = -18
     if (tab) {
-      start.y -= boxes[0].h * .22
-      tilt = -153
+      start.y = boxes[0].y + boxes[0].h * .2
     } else if (!task.cells) {
       start.x = center(first.querySelector('.icon')).x
       start.y += boxes[0].h * .29
-    } else if (Math.max(start.y, end.y) > center($('control')).y - 66) {
-      tilt = -53
     }
+    const lastX = task.drag ? Math.max(start.x, end.x) : start.x
+    const lastY = task.drag ? Math.max(start.y, end.y) : start.y
+    const bottom = task.cells ? ($('readout').getBoundingClientRect().top - base.top) / scale : height
+    const lowRow = task.cells && bottom - lastY < 65
+    const width = task.cells ? Math.min(86, boxes[0].w * 1.04) : tab ? Math.min(68, boxes[0].h * .94) : 78
+    const spaceX = game.clientWidth - lastX - 4
+    const spaceY = bottom - lastY - 3
+    const right = lowRow ? 1.13 : .95
+    const down = lowRow ? .53 : .725
+    const handSize = Math.floor(Math.min(width, (spaceX - (task.drag ? 0 : 12)) / right, spaceY / down))
     if (reset) {
       guide.dataset.step = task.step
       guide.dataset.target = task.target || task.cells.map(i => '[data-cell="' + i + '"]').join(',')
@@ -281,7 +287,10 @@
     style.setProperty('--dy', dy + 'px')
     style.setProperty('--length', Math.hypot(dx, dy) + 'px')
     style.setProperty('--angle', Math.atan2(dy, dx) + 'rad')
-    style.setProperty('--tilt', tilt + 'deg')
+    style.setProperty('--tilt', lowRow ? '-18deg' : '0deg')
+    style.setProperty('--hand-size', handSize + 'px')
+    style.setProperty('--reach-x', clamp(spaceX - handSize * right, 0, 22) + 'px')
+    style.setProperty('--reach-y', clamp(spaceY - handSize * down, 0, 19) + 'px')
     const marks = guide.querySelectorAll('.guide-target')
     boxes.forEach(({x, y, w, h}, i) => {
       marks[i].style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px'
@@ -902,7 +911,7 @@
       `<button class="setting" data-act="toggle" data-key="${key}" aria-pressed="${s[key]}"><b>${title}</b><span class="switch">${s[key] ? 'ON' : 'OFF'}</span></button>`).join('')
     return '<div class="shop">' + choices + '</div>' +
       '<div class="optionLine">' + action('help', 'How to play', 'blue') + action('reset', 'Reset', 'red') + '</div>' +
-      info('Sizzle Bay · v0.1.4<br>' + (blockedStore ? 'Storage blocked. Progress lasts until you close this tab.' : 'Progress is saved on this device.'))
+      info('Sizzle Bay · v0.1.5<br>' + (blockedStore ? 'Storage blocked. Progress lasts until you close this tab.' : 'Progress is saved on this device.'))
   }
 
   const deliveryInfo = 'The courier picks up full batches automatically. Each delivery earns coins and tickets.'
@@ -1293,7 +1302,7 @@
     if (document.hidden) suspend()
     else frame()
     if ('serviceWorker' in navigator && location.protocol !== 'file:' && window.isSecureContext) {
-      navigator.serviceWorker.register('./sw.js?v=0.1.4', { updateViaCache: 'none' }).catch(() => {})
+      navigator.serviceWorker.register('./sw.js?v=0.1.5', { updateViaCache: 'none' }).catch(() => {})
     }
   }
 

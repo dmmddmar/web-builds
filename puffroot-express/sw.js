@@ -1,7 +1,7 @@
-const name = "puffroot-express-0.2.5-8db9ea64628e"
+const name = "puffroot-express-0.2.6-d1f513b781bf"
 const files = [
   "./index.html","./play.css","./icon.svg","./manifest.webmanifest",
-  "./assets/nunito.woff2","./assets/lilita.woff2",
+  "./assets/nunito.woff2","./assets/lilita.woff2","./assets/glove.svg",
   "./js/farm.js","./js/crops.js","./js/art.js","./js/valley.js","./js/sound.js","./js/view.js","./js/panels.js","./js/tutorial.js","./js/play.js"
 ]
 self.addEventListener("install",event=>{

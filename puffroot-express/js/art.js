@@ -85,8 +85,6 @@ const Art = (() => {
   const book = at(50,49,1,box(-33,-37,67,80,8,"#fff7dd",ink,5.5)
     +box(-33,-42,67,71,7,"#83c8ad",ink,5.5)+line("M-20-39V26",ink,5)
     +at(-14,-29,.44,fruit(0))+path("M5 33V50L14 44L23 50V33","#fa6961",ink,4),8)
-  const pointer = path("M36 58L36 14C36 2 52 2 52 14V37Q63 30 69 40Q78 35 84 45Q95 43 94 55L88 78L79 88H48L17 61C6 50 18 40 28 48Z","#fffdf7",ink,5)
-    +line("M52 37V46M69 40V48M84 45V52",ink,4)
   const check = line("M13 53L40 79L86 23","#398152",15)
   const speaker = path("M9 35H25L53 11V89L25 65H9Z","#ffdc68",ink,6)+line("M69 34Q82 50 69 66M82 21Q105 50 82 79",ink,7)
   const film = box(7,19,86,62,12,ink)+path("M41 33V67L68 50Z","#fffaf0")
@@ -94,7 +92,7 @@ const Art = (() => {
     +dot(50,59,8,ink)+line("M50 62L50 74",ink,8)
   const flame = path("M33 8Q62 20 61 43Q71 39 71 27C103 53 86 94 52 94C17 94 3 63 20 37L26 49Q41 31 33 8","#ff7638",ink,5)+path("M44 41Q25 66 34 79C49 98 81 80 66 55L59 65Z","#ffe265")
   const gem = star(50,51,45,"#ffd447",ink,6)
-  const misc = {coin,flower,cog,drop,packet,hand,can,plot,wagon,tag,clipboard,arrow,book,check,speaker,film,lock,flame,gem,pointer,
+  const misc = {coin,flower,cog,drop,packet,hand,can,plot,wagon,tag,clipboard,arrow,book,check,speaker,film,lock,flame,gem,
     merge:mergeIcon,upgrade:arrow,
     plus:line("M50 22V78M22 50H78",ink,13),
     close:line("M24 24L76 76M24 76L76 24",ink,12),

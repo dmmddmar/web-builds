@@ -101,8 +101,9 @@ const Tutorial = (() => {
     const across=first!==last && Math.abs(a.left-b.left)>Math.abs(a.top-b.top)
     const down=first!==last && !across
     const action=active==="draw" || active==="merge" || active==="buy"
-    const nx=down ? .72 : .5
-    const ny=action ? .8 : across ? .72 : onField && active!=="plant" && !down ? .7 : .5
+    const tab=coach.classList.contains("fromBottom")
+    const nx=action ? .37 : down ? .72 : .5
+    const ny=tab ? .18 : action ? .8 : across ? .72 : onField && active!=="plant" && !down ? .7 : .5
     const x=a.left+a.width*nx-base.left
     const y=a.top+a.height*ny-base.top
     const ex=b.left+b.width*nx-base.left
@@ -110,6 +111,7 @@ const Tutorial = (() => {
     const dx = ex-x
     const dy = ey-y
     const props = {x:x+"px",y:y+"px",dx:dx+"px",dy:dy+"px",distance:Math.hypot(dx,dy)+"px",angle:Math.atan2(dy,dx)+"rad"}
+    if (onField) props.bed=a.width+"px"
     for (const [k,v] of Object.entries(props)) {
       if (coach.style.getPropertyValue("--"+k)!==v) coach.style.setProperty("--"+k,v)
     }

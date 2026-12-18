@@ -23,7 +23,12 @@ const Art = (() => {
     grad('gold', '#fff57b', '#ffd327', '#ff990d'),
     grad('pink', '#ffb1d0', '#ff6096', '#e4306f'),
     grad('purple', '#dca6ff', '#a765ed', '#723ec0'),
-    grad('sauce', '#ffc520', '#f77507', '#da3f11')
+    grad('sauce', '#ffc520', '#f77507', '#da3f11'),
+    '<radialGradient id="porcelain" cx="45%" cy="24%" r="79%"><stop stop-color="#fffef6"/><stop offset=".46" stop-color="#f6fcff"/><stop offset=".72" stop-color="#d4f1ff"/><stop offset=".9" stop-color="#9dd8fc"/><stop offset="1" stop-color="#76aee5"/></radialGradient>',
+    '<linearGradient id="pointerFinger" gradientUnits="userSpaceOnUse" x1="32" y1="57" x2="52" y2="28"><stop stop-color="#83bfea"/><stop offset=".32" stop-color="#b9e8ff"/><stop offset=".75" stop-color="#effaff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>',
+    '<radialGradient id="thumbShade" cx=".62" cy=".23" r=".7"><stop stop-color="#5787c8"/><stop offset=".58" stop-color="#89c7f5"/><stop offset="1" stop-color="#b7e5ff" stop-opacity="0"/></radialGradient>',
+    '<radialGradient id="softPalm"><stop stop-color="#f8fcff"/><stop offset="1" stop-color="#f6fcff" stop-opacity="0"/></radialGradient>',
+    '<linearGradient id="sleeve" x1=".22" y1="0" x2=".83" y2=".87"><stop stop-color="#ffce6d"/><stop offset=".22" stop-color="#ff7c42"/><stop offset=".52" stop-color="#ff452f"/><stop offset=".83" stop-color="#e12237"/><stop offset="1" stop-color="#ae2540"/></linearGradient>'
   ].join('')
 
   const stages = { ready: 0, raw: 9, grilling: 18, gold: 27 }
@@ -70,11 +75,35 @@ const Art = (() => {
     + line('M18 56L33 62M18 62L29 67', '#a84a26', 3)
     + path('M83 47L85 59L77 63L77 53Z', '#ffcc6d')
 
-  const hand = path('M35 53L34 20C34 7 50 6 51 20L52 44C56 34 66 36 68 45C72 40 81 42 81 50C89 45 95 52 93 64Q90 82 80 88H43L13 60C5 51 17 42 24 48L35 58Z', '#d2dcf1', ink, 6)
+  const tapIcon = path('M35 53L34 20C34 7 50 6 51 20L52 44C56 34 66 36 68 45C72 40 81 42 81 50C89 45 95 52 93 64Q90 82 80 88H43L13 60C5 51 17 42 24 48L35 58Z', '#d2dcf1', ink, 6)
     + path('M38 61V21Q39 9 47 17L49 51Q54 40 60 41Q65 41 65 51Q71 42 77 48V57Q90 44 89 63L82 76Q68 83 46 79L17 58Q11 50 21 51L35 65Z', 'white')
     + rect(39, 82, 44, 13, 5, '#fff', ink, 4)
     + line('M15 27H6M18 15L12 9M65 15L70 9M66 27H76', '#ffce20', 5)
-  const tap = group('rotate(-20 50 50)', hand)
+  const tap = group('rotate(-20 50 50)', tapIcon)
+
+  const gloveEdge = '#304677'
+  const gloveShape = 'M55 29C60 18 70 15 79 19C86 10 95 10 103 14C112 10 121 15 128 23C135 30 140 41 143 53C139 81 121 103 101 112C86 114 66 112 54 105C42 98 41 82 52 74L58 70C42 60 23 48 10 34C4 28 2 18 8 11C13 4 22 4 30 10Z'
+  const hand = path(gloveShape, fill('porcelain'))
+    + oval(69,83,23,20,fill('thumbShade'))
+    + path('M50 95Q67 110 102 101L100 111C75 116 53 106 50 95Z', '#8cc3ed')
+    + path('M56 29C62 17 70 16 79 19Q86 22 91 31C81 24 67 22 65 34L75 43Z', '#b6deff')
+    + path('M79 19Q90 5 103 14Q109 16 113 24C101 17 94 18 88 25Z', '#c4e6ff')
+    + path('M103 14Q117 7 128 24Q114 16 109 19Z', '#b7ddf6')
+    + path('M75 41L30 10C22 4 13 4 8 11C2 18 4 28 10 34C23 48 43 61 59 71L80 79Q98 55 75 41Z', fill('pointerFinger'))
+    + oval(81,58,33,26,fill('softPalm'))
+    + path('M128 25C136 37 135 54 127 68C117 86 103 98 86 105C101 104 119 92 128 80L143 55Z', '#77b3e7')
+    + line('M56 29Q62 14 78 21M80 19Q88 8 103 15', '#6e9bd2', 4)
+    + line('M58 70Q70 75 75 81', '#6093c9', 4.5)
+    + line('M12 19Q15 11 24 15L39 26', '#fff', 6)
+    + line('M65 27Q71 23 78 27M89 19Q93 17 98 19M113 19Q120 21 124 27', '#fff', 4.6)
+    + path('M72 82C60 71 42 89 60 99C67 102 75 101 81 96Q64 94 72 82Z', '#c4e7fc')
+    + line('M56 84Q52 90 61 95', '#effdff', 5)
+    + line(gloveShape, gloveEdge, 6.6)
+    + path('M94 106C112 96 128 78 135 54C137 45 147 45 153 52C166 68 136 119 112 124Q98 126 92 115Q90 110 94 106Z', fill('sleeve'), gloveEdge, 6.6)
+    + line('M98 111Q124 96 139 57Q141 51 146 54', '#ffbc68', 4)
+    + line('M144 56Q150 54 149 64', '#fff6b8', 4.7)
+    + dot(114,108,7.5,fill('gold'),'#a93228',3.3) + dot(112,105.5,2.7,'#fffce0')
+
   const flame = path('M17 39Q13 54 28 54Q19 27 49 5Q49 21 64 32Q71 39 69 47Q80 43 78 30Q100 58 82 81C62 107 14 96 10 66Q8 53 17 39Z', fill('red'), '#952e24', 4)
     + path('M31 66Q34 73 40 71Q33 49 54 36Q52 53 64 59Q78 69 64 84Q52 96 36 84Q29 78 31 66', fill('gold'))
     + path('M51 62Q50 72 56 74Q65 84 54 88Q37 89 44 78Z', '#fffeb6')
@@ -188,7 +217,7 @@ const Art = (() => {
     + group('rotate(32 50 42)', rect(39, 9, 22, 62, 10, '#53617a', ink, 3.8) + line('M50 16V35', '#fff', 5))
   const badge = path('M50 3L60 13L75 10L78 25L93 31L89 45L98 57L86 67L87 82L71 84L62 96L49 89L34 96L26 84L12 83L13 68L2 57L11 46L7 31L22 25L25 10L39 13Z', fill('gold'), '#923e26', 4)
     + dot(50, 51, 29, '#ffae09', '#ffff9e', 4) + use('check', 18, 19, 64)
-  const tools = { coin, ticket, crown, check, gear, clipboard, box, hand, tap, fire: flame, grid, book, arrow, upgrade, merge: mergeIcon, cards, lock: padlock, video, close: closeIcon, lunchbox, dial, badge, helper: robot(0, 5, true), sparkle: shine(50, 50, 84, '#fff7a4') }
+  const tools = { coin, ticket, crown, check, gear, clipboard, box, tap, fire: flame, grid, book, arrow, upgrade, merge: mergeIcon, cards, lock: padlock, video, close: closeIcon, lunchbox, dial, badge, helper: robot(0, 5, true), sparkle: shine(50, 50, 84, '#fff7a4') }
 
   function scenery() {
     const cloud = path('M0 25Q0 14 14 14Q20 5 31 10Q50-11 65 13Q75 8 81 18Q92 17 95 25Z', '#fffdf0')
@@ -274,6 +303,7 @@ const Art = (() => {
     sprite.className = 'sprite'
     sprite.innerHTML = `<svg aria-hidden="true" width="0" height="0"><defs>${defs}
       ${Object.keys(tools).map(id => symbol(id, tools[id])).join('')}
+      ${symbol('hand', hand, '0 0 160 128')}
       ${foods}
       ${repeat(3, i => repeat(6, lv => symbol('bot' + i + '-' + lv, robot(i, lv || 5, !lv))))}
       ${symbol('scooter', scooter, '0 -2 139 121')}

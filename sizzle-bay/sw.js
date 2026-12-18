@@ -1,4 +1,4 @@
-const version = '0.1.4'
+const version = '0.1.5'
 const key = 'sizzle-bay-static-' + version
 const scripts = ['index.html','game.css','js/art.js','js/audio.js','js/bay.js','js/tutorial.js','js/game.js']
 const files = ['./','./index.html','./icon.svg','./art/dishes-v013.webp','./manifest.webmanifest','./fonts/lilita.woff2','./fonts/nunito.woff2', ...scripts.map(path => './' + path + '?v=' + version)]
