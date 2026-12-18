@@ -16,11 +16,6 @@ const Art = (() => {
   const star = 'M50 10 61 34 88 37 68 56 74 83 50 70 26 83 32 56 12 37 39 34Z'
   const fill = id => `url(#${id})`
   const defs = [
-    grad('egg', '#fffef7', '#fffbe6', '#ffe4aa'),
-    grad('yolk', '#ffe943', '#ffbc00', '#ff8805'),
-    grad('bun', '#ffda68', '#ffac33', '#ea631f'),
-    grad('meat', '#ff9571', '#e44737', '#b22526'),
-    grad('meat2', '#e67739', '#ae3921', '#882938'),
     grad('ice', '#fff', '#dcf8ff', '#90c6dd'),
     grad('mint', '#acffd0', '#39e5bc', '#04ae9a'),
     grad('red', '#ff8b67', '#fc503c', '#d12540'),
@@ -31,87 +26,15 @@ const Art = (() => {
     grad('sauce', '#ffc520', '#f77507', '#da3f11')
   ].join('')
 
-  const egg = path('M9 34 Q12 23 25 22 Q34 10 47 12 Q59 5 71 16 Q85 18 86 31 Q99 40 95 54 Q99 67 85 72 Q80 89 65 87 Q55 97 41 90 Q27 94 18 80 Q4 76 7 62 Q-2 50 9 34Z', '#ef8626', cocoa, 4.3)
-    + path('M10 41 Q10 26 27 25 Q36 12 48 16 Q58 9 69 20 Q86 18 84 35 Q98 43 90 56 Q94 65 82 68 Q78 84 63 81 Q51 92 42 84 Q29 88 21 75 Q6 72 12 60 Q4 52 10 41', fill('egg'))
-    + path('M13 46 Q13 32 29 30 Q37 18 49 20 Q58 15 68 24 Q82 23 81 39 Q75 30 63 30 Q49 23 39 33 Q29 32 23 41 Q13 44 14 56 Q10 51 13 46', 'white')
-    + oval(51, 53, 24, 21, '#f2b451')
-    + oval(50, 47, 22.5, 21, fill('yolk'), '#db601b', 2.8)
-    + path('M29 47 Q32 27 51 28 Q66 28 70 44 Q59 28 43 34 Q34 38 29 47', '#fff78a')
-    + oval(41, 38, 5.4, 4.3, 'white') + dot(49, 34, 2.2, '#fff')
-    + line('M24 50l-5 3M67 71l5-3M29 68l3 5M75 35l-1-5', '#389e4f', 3.8)
-    + line('M30 33l-2 2M77 57l3 2M42 77h2M58 21l2 1', '#894221', 2.1)
-
-  const toast = path('M15 42C-1 35 1 16 15 12Q48-1 83 12C99 18 103 36 87 43L87 77Q87 92 72 92H27Q13 92 13 79Z', '#bf5323', cocoa, 4)
-    + path('M17 39C5 32 4 21 18 15Q52 4 82 15C95 21 95 34 83 40V76Q83 84 73 84H26Q17 84 17 74Z', fill('bun'), '#953219', 2)
-    + path('M22 36Q5 24 24 18Q57 11 76 18Q93 24 78 36V70Q78 77 70 77H30Q22 77 22 70Z', '#ffdf86')
-    + path('M19 54L41 18L83 42L66 82L58 70L38 78L33 66L19 65Z', '#ffb800', '#d77500', 2.6)
-    + group('rotate(-27 50 50)', repeat(2, i => group(`translate(0 ${i * 19})`, path('M16 33Q28 24 40 32T67 32Q78 27 87 34L85 48Q74 42 63 48T39 47Q28 40 17 48Z', '#e83932', '#933429', 3)
-      + line('M18 40Q28 33 41 40T65 39Q79 34 85 40', '#ffb795', 4))))
-    + use('food0', 23, 16, 54)
-
-  const sausage = group('rotate(-39 50 50)',
-    path('M7 64C-10 62 -8 34 9 27 Q34 17 84 22C110 23 117 61 91 73 Q47 89 7 64', '#efa041', cocoa, 4)
-    + path('M-1 52C-4 23 29 23 38 23Q67 20 85 25Q102 28 103 45Q88 33 52 40L16 57Z', '#ffcf61')
-    + line('M8 37Q16 28 48 28', '#fff2aa', 4)
-    + path('M4 54Q-7 47 6 41Q1 32 19 36Q25 23 35 34Q48 23 55 31Q68 24 72 32Q80 25 87 33L98 48L90 67L14 62Z', '#88d335', '#468331', 2.8)
-    + path('M-2 50 Q-3 40 16 38 Q62 33 92 37 C109 38 108 57 95 60 Q56 68 12 64 Q-2 64-2 50', fill('meat'), '#992828', 3.3)
-    + line('M6 48Q10 43 22 44M82 42H93', '#ffb896', 3.4)
-    + path('M7 62 Q18 66 28 58T48 56T66 55T89 54L91 66L10 69Z', '#6ec836', '#3e8028', 2.5)
-    + path('M5 61 Q48 69 99 53 Q109 73 69 77 Q17 82 5 61', fill('bun'), '#ab431c', 2)
-    + line('M14 54Q14 40 25 48T40 48T56 47T73 46Q84 39 88 49', '#c34a18', 7)
-    + line('M14 52Q14 38 25 46T40 46T56 45T73 44Q84 37 88 47', '#ffec38', 5)
-    + line('M24 69l3 1M63 71l4-1M78 66l2-1M47 70h2', '#ffe7a4', 2))
-
-  const burger = path('M10 66Q6 87 29 90Q54 95 76 89Q93 87 90 63Z', fill('bun'), cocoa, 4)
-    + path('M9 67Q-1 60 14 54L84 54Q104 55 90 69C91 79 75 78 68 74Q57 85 48 76Q36 84 30 75Q7 82 9 67', '#72c936', '#376633', 3.6)
-    + rect(9, 45, 82, 21, 10, '#80351f', cocoa, 3.5)
-    + line('M20 61l7-1M38 61h5M69 61l9-2', '#b75b2e', 4)
-    + path('M5 44L18 60L30 55L63 70L77 54L95 55L90 42Z', '#ffcd13', '#a64119', 3)
-    + rect(9, 34, 83, 16, 8, '#eb3a26', '#ad2721', 3)
-    + path('M6 38Q9 11 46 8Q88 6 94 37Q92 45 52 43Q9 46 6 38Z', fill('bun'), cocoa, 4)
-    + path('M12 32Q20 11 51 12Q70 12 81 24Q47 11 12 32', '#ffe586')
-    + line('M25 29l4-2M39 22l3 1M54 19l3 2M70 26l-2 2M51 31h4M79 34h1M33 35h3', '#fff4bd', 2.8)
-
-  const skewer = group('rotate(36 50 50)', repeat(2, i => group(`translate(${i * 30 + 22} ${i ? -7 : 6})`,
-    rect(11, -8, 6, 116, 3, '#ffe897', cocoa, 2.8)
-    + repeat(3, j => group(`translate(0 ${j * 29}) rotate(${j % 2 ? 8 : -7} 14 12)`,
-      rect(0, 0, 30, 24, 7, fill(j % 2 ? 'meat' : 'meat2'), cocoa, 3.5)
-      + path('M4 9Q4 2 12 4L24 5L19 8Z', '#ffbc57')
-      + line('M11 13l-4 7M21 13l-3 7', '#7f2e21', 3)
-      + (j < 2 ? rect(-1, 23, 31, 8, 3, i === j ? '#86d84a' : '#ffc91c', cocoa, 2.7) : ''))))))
-
-  const steak = path('M7 38C11 9 61-4 80 20Q89 28 92 44Q102 67 73 72C56 76 52 100 25 90Q0 80 7 38', '#8e3924', cocoa, 4.5)
-    + path('M8 43C7 17 45 4 66 13Q85 17 88 40C99 61 77 58 65 65Q55 67 42 79Q31 88 15 76Z', '#ffc789', cocoa, 3.2)
-    + path('M15 41Q17 16 54 16L69 21Q84 28 83 45Q83 54 65 58Q52 61 39 73Q25 82 17 68Z', fill('meat2'), '#bd4727', 2.4)
-    + line('M24 32L49 58M37 24L61 49M54 22L74 43M21 50L35 65M45 25L22 49M59 29L29 62M68 36L48 56', '#7f2e21', 4)
-    + oval(67, 37, 10, 9, '#ffe9c9', '#ad3927', 2.8) + dot(67, 37, 4, '#a8472a')
-    + group('rotate(16 38 40)', rect(28, 33, 19, 16, 4, '#ffb119', '#ac5321', 2.1) + rect(28, 30, 19, 14, 4, '#ffe554', '#ea8f00', 1.6))
-    + line('M87 89L56 69M77 83L86 79M70 77L75 68M64 74L58 79M76 83L66 87', '#335734', 6)
-    + line('M87 88L58 69M77 82L86 78M70 76L74 68M66 74L59 78M77 82L67 87', '#81c933', 3)
-
-  const prawn = path('M32 65C9 55 10 22 41 17Q76 11 81 44Q86 59 69 74L74 91L57 88L48 78L37 74Q34 68 47 65C67 54 57 39 48 42Q37 44 44 52Q49 59 43 63Z', fill('red'), cocoa, 4)
-    + path('M26 61Q14 40 31 27C57 10 94 39 60 67L54 61Q69 40 49 37Q32 37 38 57Z', '#ffab53')
-    + line('M34 22Q29 36 42 39M54 20Q48 31 52 40M72 31Q61 32 58 42M78 50L61 49M69 67L58 56', '#ffe9bb', 5.2)
-    + line('M41 59Q57 37 28 15M36 58Q57 45 68 20', '#be3725', 2)
-    + dot(28, 48, 3.5, cocoa)
-    + line('M59 74L68 83M53 73L48 73', '#ffac36', 3.4)
-
-  const lobster = path('M43 40L14 49L9 29Q-3 21 12 5L18 18L29 9Q38 25 20 32L22 38L39 29M60 39L85 49L91 30Q104 20 89 4L83 18L73 11Q65 26 83 34L79 39L60 32', fill('red'), cocoa, 4)
-    + line('M35 44L18 53L21 63M34 54L22 66L28 73M64 44L81 53L78 63M65 54L77 66L71 73', cocoa, 7)
-    + line('M35 44L18 53L21 63M34 54L22 66L28 73M64 44L81 53L78 63M65 54L77 66L71 73', '#ff6530', 3)
-    + path('M40 76Q26 83 31 92Q42 95 50 89Q63 98 72 91Q72 80 59 75Z', fill('red'), cocoa, 3.8)
-    + repeat(4, i => rect(38 - i * 1.8, 68 - i * 10, 24 + i * 3.6, 12, 6, fill('meat'), cocoa, 2.5))
-    + oval(50, 35, 18, 19, fill('red'), cocoa, 3.8)
-    + line('M44 21Q32 13 39 5M54 23Q67 14 60 4', '#a43527', 3)
-    + dot(42, 27, 4, cocoa) + dot(57, 27, 4, cocoa)
-    + line('M40 35Q40 43 45 44M39 59h5M14 24l-3-7M84 26l-4-4M83 31l-4-2', '#ffc78d', 3.5)
-
-  const foods = [egg, toast, sausage, burger, skewer, steak,
-    group('translate(-14 1) rotate(5 50 50) scale(.93)', prawn) + group('translate(110 95) rotate(184) scale(.86)', prawn),
-    lobster,
-    oval(50, 56, 48, 36, fill('ice'), ink, 3) + oval(50, 56, 39, 27, '#77be53', '#51abc0', 2)
-      + group('rotate(-18 46 50)', use('food5', 3, 10, 66)) + group('rotate(20 62 47)', use('food7', 40, 13, 61))
-      + group('rotate(24 43 69)', use('food6', 24, 45, 47)) + use('crown', 25, -5, 44)]
+  const stages = { ready: 0, raw: 9, grilling: 18, gold: 27 }
+  const foodId = (id, stage = 'ready') => 'food' + (stages[stage] + id)
+  const atlas = '<image id="foodSheet" width="600" height="600" href="art/dishes-v013.webp"/>'
+  const foods = atlas + repeat(36, id => {
+    const x = id % 6 * 100
+    const y = Math.floor(id / 6) * 100 + 6.25
+    const crop = `<svg width="100" height="87.5" viewBox="${x} ${y} 100 87.5" overflow="hidden"><use href="#foodSheet"/></svg>`
+    return symbol('food' + id, crop, '0 0 100 87.5')
+  })
 
   const coin = dot(50, 52, 45, '#cd6916', '#823c21', 5)
     + dot(50, 47, 43, fill('gold'), '#a74f1b', 3.8)
@@ -351,11 +274,11 @@ const Art = (() => {
     sprite.className = 'sprite'
     sprite.innerHTML = `<svg aria-hidden="true" width="0" height="0"><defs>${defs}
       ${Object.keys(tools).map(id => symbol(id, tools[id])).join('')}
-      ${foods.map((content, i) => symbol('food' + i, content)).join('')}
+      ${foods}
       ${repeat(3, i => repeat(6, lv => symbol('bot' + i + '-' + lv, robot(i, lv || 5, !lv))))}
       ${symbol('scooter', scooter, '0 -2 139 121')}
     </defs></svg>`
     document.body.prepend(sprite)
   }
-  return { mount, icon, scenery, table }
+  return { mount, icon, foodId, scenery, table }
 })()

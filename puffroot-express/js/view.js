@@ -39,6 +39,11 @@ const FarmView = (() => {
   let paidId
   let findId
   let currentTrip
+  function fitStation() {
+    const available = parseFloat(el("game").style.getPropertyValue("--available"))
+    const side = parseFloat(el("patch").style.getPropertyValue("--side"))
+    el("platform").classList.toggle("compact",available-side<2.2)
+  }
   function fit() {
     const { width, height } = rect("safe")
     const wide = width/height > .61
@@ -59,6 +64,7 @@ const FarmView = (() => {
     g.style.setProperty("--hud",.89+mix*.11)
     g.classList.toggle("framed",framed)
     g.classList.toggle("low",room < 778)
+    fitStation()
     if (wide && !el("backdrop").firstChild) el("backdrop").innerHTML=Valley.meadow()
     el("backdrop").hidden = !wide
   }
@@ -179,6 +185,7 @@ const FarmView = (() => {
     const field = el("field")
     if (keyOf(field,w)) {
       el("patch").style.setProperty("--side",(23.6+3*(w-3))+"rem")
+      fitStation()
       field.dataset.w = w
       field.style.setProperty("--w",w)
       field.innerHTML = rep(w*w,i=>`<button class="tile" data-tile="${i}" style="--phase:-${(i*.27)%1.6}s"></button>`)
@@ -206,10 +213,10 @@ const FarmView = (() => {
     const m = f.current(s)
     let text
     if (hint && s.t < until) text = hint
-    else if (f.waiting(s)) text = icon("wagon")+"Full car! Tap to send now"
+    else if (f.waiting(s)) text = icon("wagon")+"Full car! Leaving soon"
     else if (s.train && !s.count.trips) text = icon("flower")+"Deliveries earn coins and petals"
     else if (s.field.some(p=>p?.gold && p.ripe<=s.t)) text = icon("gem")+"Hand-pick gold for ×9"
-    else if (!s.count.trips) text = icon("wagon")+"Pick "+(f.capacity(s)-s.crate.n)+" more to fill the car"
+    else if (!s.count.trips) text = icon("wagon")+"Fill the car to sell · "+(f.capacity(s)-s.crate.n)+" left"
     else if (!s.level.drill && s.count.merges && !f.unlocked(s,"drill")) text = icon("drill1")+"Planter unlocks after "+f.bots.drill.gate+" trips"
     else if (!s.level.drill && f.unlocked(s,"drill") && !f.canBuy(s,"drill")) text = icon("drill1")+"Save "+icon("coin")+f.cost(s,"drill")+" for a planter"
     else if (m?.action === "book" && !m.done) text = icon("book")+"Claim a book reward"
@@ -306,7 +313,7 @@ const FarmView = (() => {
     el("effects").append(node)
     return node
   }
-  function travel(html,from,to,dimension = 36,time = 455,lift = 50,delay = 0,after) {
+  function travel(html,from,to,dimension = 36,time = 455,lift = 50,delay = 0) {
     if (!motion) return
     const [x,y] = Array.isArray(from) ? from : center(from)
     const [tx,ty] = Array.isArray(to) ? to : center(to)
@@ -318,7 +325,7 @@ const FarmView = (() => {
       const k = 1-.55*t*t+Math.sin(t*Math.PI)*.21
       return { transform:`translate(-50%,-50%) translate(${dx}px,${dy}px) scale(${k}) rotate(${Math.sin(t*Math.PI*1.5)*18}deg)`,opacity:t>.97?.45:1 }
     })
-    animate(node,frames,time,"ease-in",delay,()=>{node.remove();after?.()})
+    animate(node,frames,time,"ease-in",delay,()=>node.remove())
   }
   function scatter([x,y],colors,n,dist=39,size=10,delay=0) {
     if (!motion || el("effects").childElementCount>78) return
@@ -421,7 +428,7 @@ const FarmView = (() => {
       case "pick":
         scatter(pos,d.gold?["spark","#fff383","coin","spark"]:["#b6f556","#f9f680","spark","#fb9b61"],d.gold?14:7,45*size,13*size)
         const dropOff = s.train ? center("station") : "carInfo"
-        travel(crop(d.id,d.gold),pos,dropOff,60*size,466,54,0,()=>bounce(el("carInfo"),1.08))
+        travel(crop(d.id,d.gold),pos,dropOff,60*size,466,54)
         float(pos,(d.crit?"Crit! ":"")+(d.gold?"×"+d.rate+" ":"")+icon("coin")+"+"+compact(d.value),job?"machine":d.gold||d.crit?"rare":"",35)
         break
     }

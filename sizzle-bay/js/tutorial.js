@@ -2,15 +2,20 @@ const Tutorial = (() => {
   const B = typeof module === 'undefined' ? Bay : require('./bay.js')
   const actions = ['place', 'flip', 'pack']
 
+  function pastGrill(s) {
+    const st = s.stats
+    return st.sales > 0 || !!s.trip || st.draws > 0 || st.merges > 0 || s.bots.some(Boolean)
+  }
+
   function restore(s) {
     if (s.tutorial) return
     const st = s.stats
-    const sent = st.sales > 0 || !!s.trip || st.draws > 0 || st.merges > 0 || s.bots.some(Boolean)
-    const pack = sent || st.packed > 0 || s.rack.count > 0
-    const flip = sent || st.heated > 0
-    const place = sent || st.placed > 0
+    const skip = pastGrill(s)
+    const pack = skip || st.packed > 0 || s.rack.count > 0
+    const flip = skip || st.heated > 0
+    const place = skip || st.placed > 0
     s.tutorial = {
-      place, flip, pack, sent, counter: pack,
+      place, flip, pack,
       upgrades: s.levels.some(Boolean) || s.mission >= 3,
       dragged: {},
       shown: { place, flip, pack }
@@ -77,12 +82,11 @@ const Tutorial = (() => {
       if (hot.length) return tap('flip', hot[0], 'Tap to finish cooking')
     }
     if ((!t.flip || !t.pack) && open.length) return tap('place', open[0], 'Tap + to add food')
-    if (s.rack.count || t.counter) {
+    if (s.rack.count) {
       for (const key of ['pack', 'flip', 'place']) {
         if (wants(key) && paths[key].length > 1) return drag(key)
       }
     }
-    if (!t.counter && s.rack.count) return { step: 'counter', target: '#rack', text: 'Fill it, then tap to send' }
     return null
   }
 
@@ -97,9 +101,10 @@ const Tutorial = (() => {
       }
       return null
     }
-    if (s.trip?.waiting && !t.sent) return { step: 'send', target: '#rack', text: 'Tap the full counter to send' }
-    if (!t.sent && s.rack.count >= B.stat(s, 3) && !s.rack.queued) return { step: 'send', target: '#rack', text: 'Tap to send on return' }
-    if (!st.sales && !s.trip && !t.sent && !ownsBot) return field(s)
+    if (!pastGrill(s)) {
+      const task = field(s)
+      if (task) return task
+    }
     if (!st.draws && s.tickets >= B.TICKET_COST) return { step: 'draw', target: '#draw', text: 'Tap Draw for a recipe' }
     if (!st.merges && B.pairs(s)) return { step: 'merge', target: '#merge', text: 'Tap Merge All to combine' }
     if (canBuy) return { step: 'machines', target: '#nav [data-open="machines"]', text: 'Tap Machines for a bot' }

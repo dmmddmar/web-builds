@@ -94,11 +94,26 @@
     tutKey = ''
   }
 
+  function dishStage(c) {
+    if (!c.phase) return ''
+    if (c.gold) return 'gold'
+    if (c.phase === 2) return 'ready'
+    return c.cooked < .35 ? 'raw' : 'grilling'
+  }
+
   function tileView(c, i) {
     const tile = cells[i]
     const key = c.phase ? [c.phase, c.recipe, c.turn, c.gold, c.packed].join('.') : 'empty'
-    if (tile._key === key) return
+    const stage = dishStage(c)
+    if (tile._key === key) {
+      if (stage !== tile.dataset.stage) {
+        tile.dataset.stage = stage
+        tile.querySelector('.dish use').setAttribute('href', '#i-' + Art.foodId(c.recipe, stage))
+      }
+      return
+    }
     tile._key = key
+    tile.dataset.stage = stage
     cook[i] = null
     if (!c.phase) {
       tile.className = 'cell'
@@ -108,12 +123,12 @@
     }
     const ready = c.phase === 2
     tile.className = 'cell ' + (ready ? 'ready' : 'hot') + (c.gold ? ' gold' : '')
-    tile.style.setProperty('--turn', c.turn + 'deg')
+    tile.style.setProperty('--turn', c.turn * .25 + 'deg')
     const gold = c.gold ? icon('crown', 'goldCrown') + icon('sparkle', 'sparkle') : ''
     const badge = ready
       ? '<span class="readyBadge">' + icon('check') + '</span><span class="ticks"><i></i><i class="' + (c.packed ? 'off' : '') + '"></i></span>'
       : '<i class="steam s1"></i><i class="steam s2"></i><span class="cookBar"><i></i></span>'
-    tile.innerHTML = icon('food' + c.recipe, 'dish') + badge + gold
+    tile.innerHTML = '<i class="contact"></i>' + icon(Art.foodId(c.recipe, stage), 'dish') + badge + gold
     if (!ready) cook[i] = tile.querySelector('.cookBar i')
     tile.setAttribute('aria-label', (ready ? 'Pack ' : 'Heat ') + (c.gold ? 'golden ' : '') + cardName(c.recipe) + (ready ? ', ' + (2 - c.packed) + ' taps' : ''))
   }
@@ -138,7 +153,7 @@
     const waiting = s.trip?.waiting
     const batch = waiting ? s.trip : s.rack
     const cap = waiting ? batch.count : B.stat(s, 3)
-    const key = [batch.count, batch.cash, cap, waiting, batch.queued, s.trip?.paid, seconds(s.trip?.time || 0)].join()
+    const key = [batch.count, batch.cash, cap, waiting, s.trip?.paid, seconds(s.trip?.time || 0)].join()
     if (key === rackKey) return
     rackKey = key
     const remaining = $('counterLeft')
@@ -146,10 +161,8 @@
       if (batch.count >= cap || s.trip && !s.trip.paid) $('toast').innerHTML = ''
       else setText(remaining, cap - batch.count)
     }
-    const queue = !waiting && batch.count >= cap && !batch.queued
-    $('rack').classList.toggle('send', !!waiting || queue)
-    $('rack').setAttribute('aria-label', waiting ? 'Send full batch' : queue ? 'Queue full batch' : 'Delivery counter')
-    $('courier').setAttribute('aria-label', waiting ? 'Send full batch' : 'Courier')
+    $('rack').setAttribute('aria-label', 'Delivery counter, ' + batch.count + ' of ' + cap)
+    $('courier').setAttribute('aria-label', s.trip?.paid ? 'Courier back in ' + seconds(s.trip.time) + 's' : 'Courier')
     $('rack').classList.toggle('filled', batch.count > 0)
     html($('subtotal'), batch.count ? price(batch.cash) : '')
     setText($('count'), batch.count + ' / ' + cap)
@@ -245,8 +258,6 @@
     if (tab) {
       start.y -= boxes[0].h * .22
       tilt = -153
-    } else if (first === $('rack')) {
-      tilt = -72
     } else if (!task.cells) {
       start.x = center(first.querySelector('.icon')).x
       start.y += boxes[0].h * .29
@@ -278,6 +289,13 @@
     if (task.step === 'buy') $('guideNote').style.top = Math.max(8, (sheet.getBoundingClientRect().top - base.top) / scale - 48) + 'px'
   }
 
+  function deliveryStatus() {
+    if (!s.trip) return ''
+    if (s.trip.waiting) return 'Picking up your batch…'
+    if (s.rack.count >= B.stat(s, 3)) return s.rack.queued ? 'Next batch queued' : 'Waiting for the courier'
+    return s.trip.paid ? '' : 'Delivering your batch…'
+  }
+
   function renderHint() {
     if (points.size) {
       guide.hidden = true
@@ -286,17 +304,14 @@
     }
     const task = Tutorial.goal(s, dialog)
     const st = s.stats
+    const delivery = deliveryStatus()
     let hint
     if (task && !dialog) {
       hint = task.text
-    } else if (s.trip?.waiting) {
-      hint = 'Tap to send this batch!'
-    } else if (s.rack.count >= B.stat(s, 3) && s.trip) {
-      hint = s.rack.queued ? 'Queued! Tap food to rush' : 'Tap to send on return'
-    } else if (s.trip && !s.trip.paid) {
-      hint = 'Sending your batch…'
+    } else if (delivery) {
+      hint = delivery
     } else if (!st.sales && s.rack.count) {
-      hint = 'Tap when the counter is full'
+      hint = 'Fill the counter for delivery'
     } else if (!st.draws && st.sales && s.tickets < B.TICKET_COST) {
       hint = icon('ticket') + 'Deliver again for tickets'
     } else if (s.tickets >= 15 && !drawHold) {
@@ -429,7 +444,7 @@
     bounce(dock, 1.22)
     const start = center(dock)
     const end = center(cells[i])
-    if (type !== 2) flight(start, end, type ? 'fire' : 'food' + s.cells[i].recipe, 300, 30, 0, 15)
+    if (type !== 2) flight(start, end, type ? 'fire' : Art.foodId(s.cells[i].recipe, dishStage(s.cells[i])), 300, 30, 0, 15)
     else flight(start, end, s.helper === type ? 'bot2-0' : botIcon(2), 240, 33, 0, 10)
     if (!s.motion) return
     const beam = fxNode(start, 'trail')
@@ -510,9 +525,9 @@
     } else if (type === 'flip') {
       const dish = tile.querySelector('.dish')
       motion(dish, [
-        { transform: 'rotate(' + s.cells[i].turn + 'deg)' },
+        { transform: 'rotate(' + s.cells[i].turn * .25 + 'deg)' },
         { transform: 'translateY(-13px) scaleY(.26) rotate(-14deg)', offset: .45 },
-        { transform: 'rotate(' + s.cells[i].turn + 'deg)' }
+        { transform: 'rotate(' + s.cells[i].turn * .25 + 'deg)' }
       ], 235)
       if (a.manual) textAt(p, (a.crit ? 'Crit! ' : '') + '−' + fixed(a.power) + 's', a.crit ? 'crit' : 'blue', 33)
     } else if (type === 'lift') {
@@ -520,11 +535,10 @@
       textAt(p, '1 more!', 'minor', 28)
     } else if (type === 'pack') {
       const target = center($('rack'))
-      flight(p, target, 'food' + a.id, 380, 45, a.manual ? 0 : 140, 38)
+      flight(p, target, Art.foodId(a.id, a.gold ? 'gold' : 'ready'), 380, 45, a.manual ? 0 : 140, 38)
       const prefix = (a.crit ? 'Crit! ' : '') + (a.gold ? '×' + (a.bonus * (a.crit ? 2 : 1)) + ' ' : '')
       textAt(p, prefix + icon('coin') + num(a.value), prefix ? 'crit' : 'amber')
       burst(p, a.gold ? sparks : confetti, a.gold ? 14 : 5, 36)
-      setTimeout(() => bounce($('rack'), 1.05), 270)
     }
   }
   function reveal(chain) {
@@ -561,7 +575,6 @@
     if (id < 0) {
       Sizzle.play('error')
       message('Deliver a full batch for ' + icon('ticket') + ' <b>+' + B.ticketsFor(B.stat(s, 3)) + '</b> tickets')
-      bounce($('rack'))
       return
     }
     Sizzle.play('draw')
@@ -889,13 +902,15 @@
       `<button class="setting" data-act="toggle" data-key="${key}" aria-pressed="${s[key]}"><b>${title}</b><span class="switch">${s[key] ? 'ON' : 'OFF'}</span></button>`).join('')
     return '<div class="shop">' + choices + '</div>' +
       '<div class="optionLine">' + action('help', 'How to play', 'blue') + action('reset', 'Reset', 'red') + '</div>' +
-      info('Sizzle Bay · v0.1.2<br>' + (blockedStore ? 'Storage blocked. Progress lasts until you close this tab.' : 'Progress is saved on this device.'))
+      info('Sizzle Bay · v0.1.4<br>' + (blockedStore ? 'Storage blocked. Progress lasts until you close this tab.' : 'Progress is saved on this device.'))
   }
+
+  const deliveryInfo = 'The courier picks up full batches automatically. Each delivery earns coins and tickets.'
 
   function helpPage() {
     const entries = [
       ['tap', 'Tap or drag', 'Tap an empty burner to add food. Drag across a row to fill or flip it. On green checks, tap twice or drag across twice to pack.'],
-      ['scooter', 'Full batches', 'Tap the full counter to send the courier, or let them leave automatically. Tap ready food to speed up the return when full.'],
+      ['scooter', 'Full batches', deliveryInfo],
       ['fire', 'Manual bonus', 'Critical taps double heat or sale value. Upgrade Tap Power to land more critical hits.'],
       ['crown', 'Golden dishes', 'Pack gold yourself for ×6 value. The Grabber waits 4 seconds, then packs it for ×3.'],
       ['cards', 'Draw and merge', 'Hold Draw for multiple cards. Drag matches together or use Merge All. Claim prizes in Recipes.'],
@@ -913,7 +928,7 @@
       + row('Tickets per trip', price(B.ticketsFor(cap), 'ticket'))
       + (t && !t.paid ? row('On the road', price(t.cash)) : '')
       + row('Deliveries made', num(s.stats.sales)) + row('Total sales', price(s.stats.earned))
-      + info('Tap a full counter to send the courier right away, or wait for auto pickup. Deliveries earn coins and tickets.')
+      + info(deliveryInfo)
       + '<div class="optionLine">' + action('cargo', 'Upgrade cargo', 'blue') + '</div>'
   }
 
@@ -1012,10 +1027,9 @@
     if (!m.done) {
       if (['machines', 'upgrades', 'book'].includes(m.to)) return openPage(m.to)
       if (m.to === 'draw' || m.to === 'merge') bounce($(m.to))
-      if (m.to === 'counter') bounce($('rack'))
       const tips = {
         grill: m.key === 'gold' ? 'Look for a gold crown. Pack it for ×6!' : 'Tap a cooked dish twice to pack it.',
-        counter: s.trip?.waiting ? 'Tap the full counter to send!' : s.trip ? 'Your batch is on the way!' : counterHint(),
+        counter: deliveryStatus() || counterHint(),
         draw: 'Spend ' + B.TICKET_COST + ' tickets on Draw.',
         merge: 'Make a pair, then tap Merge All.'
       }
@@ -1112,25 +1126,17 @@
   }
 
   function counterHint() {
-    return 'Pack <b id="counterLeft">' + (B.stat(s, 3) - s.rack.count) + '</b> more. Tap the full counter to send!'
+    return 'Pack <b id="counterLeft">' + (B.stat(s, 3) - s.rack.count) + '</b> more for delivery.'
   }
 
   function counterTap() {
     if (B.send(s, onEvent)) {
-      s.tutorial.counter = true
-      s.tutorial.sent = true
       if (s.rack.queued) message('The courier will take this batch on return.')
       render()
       record()
       return
     }
     if (s.trip && !s.trip.paid) return message('Your batch is on the way!')
-    if (!s.tutorial.counter && s.rack.count && !s.stats.sales) {
-      s.tutorial.counter = true
-      render()
-      record()
-      return message(counterHint(), 2400)
-    }
     openPage('rack')
   }
 
@@ -1287,7 +1293,7 @@
     if (document.hidden) suspend()
     else frame()
     if ('serviceWorker' in navigator && location.protocol !== 'file:' && window.isSecureContext) {
-      navigator.serviceWorker.register('./sw.js?v=0.1.2', { updateViaCache: 'none' }).catch(() => {})
+      navigator.serviceWorker.register('./sw.js?v=0.1.4', { updateViaCache: 'none' }).catch(() => {})
     }
   }
 

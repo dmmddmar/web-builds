@@ -8,7 +8,6 @@ const Tutorial = (() => {
     const action = result==="tug" ? "pick" : result
     if (!verb[action]) return
     const t = s.tutorial
-    if (result==="pick" && active==="load") t.load = true
     if (result==="water" && active==="waterDrag") t.waterTip = true
     if (result!=="tug") t[action] = true
     if (!gesture) return
@@ -61,7 +60,6 @@ const Tutorial = (() => {
       }
       return row("pick",crops,crops.length>1?"Tap or drag to pick ripe crops":"Tap a ripe crop to pick it","crop0")
     }
-    if (t.pick && !t.load && s.crate.n) return {step:"load",target:"#carInfo",text:"Crops fill the car. Tap to check",picture:"wagon"}
     if (!t.dragPick && crops.length>1) return row("pickDrag",crops,"Drag across crops to pick them","crop0")
     if (!t.dragPlant && beds.length>1) return row("plantDrag",beds,"Drag across beds to plant them all","seed")
     if (!t.dragWater && sprouts.length>1) return row("waterDrag",sprouts,"Drag across sprouts to water them","drop")
@@ -77,7 +75,6 @@ const Tutorial = (() => {
       if (panel==="bots" && buy) return {step:"buy",target:'[data-buy="drill"]',text:"Buy Dibble to plant seeds for you"}
       return null
     }
-    if (f.waiting(s) && !t.sent) return {step:"send",target:"#carInfo",text:"Tap the full car to send it now",picture:"wagon"}
     if (!s.count.draws && s.flowers>=f.flowerCost) return {step:"draw",target:"#draw",text:"Tap Draw to get a seed",picture:"packet"}
     if (!s.count.merges && f.canMerge(s)) return {step:"merge",target:"#merge",text:"Tap Merge All to combine seeds",picture:"merge"}
     if (buy) return {step:"machines",target:"#bots",text:"Tap Machines to hire a planter",picture:"drill1"}
@@ -141,7 +138,7 @@ const Tutorial = (() => {
       coach.dataset.step=active
       coach.classList.toggle("dragging",first!==last)
       coach.classList.toggle("fieldStep",!!step.path)
-      coach.classList.toggle("fromBottom",active==="machines" || active==="upgrades" || active==="load" || active==="send")
+      coach.classList.toggle("fromBottom",active==="machines" || active==="upgrades")
       el("route").hidden=first===last
       for (const node of nodes) node.dataset.guided=active
       if (inPanel) {

@@ -24,7 +24,7 @@ const Bay = (() => {
   ]
   const missions = [
     ['Pack 3 dishes', 'packed', 3, 15, 'grill'],
-    ['Send a full batch', 'sales', 1, 25, 'counter'],
+    ['Deliver 1 batch', 'sales', 1, 25, 'counter'],
     ['Boost tap power', 'tap', 1, 1, 'upgrades', 'ticket'],
     ['Draw a recipe', 'draws', 1, 20, 'draw'],
     ['Merge two recipes', 'merges', 1, 35, 'merge'],

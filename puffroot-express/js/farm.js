@@ -93,7 +93,7 @@ const Puff = (() => {
     const water = hasTrip || s.count.watered>0 || s.level.rain>0
     const pick = hasTrip || s.count.picked>0 || s.level.bee>0
     const tools = gear.some(key=>s.level[key]>0)
-    const lessons = {plant,water,pick,dragPlant:plant,dragWater:water,waterTip:water,dragPick:pick,load:pick,sent:hasTrip,tools}
+    const lessons = {plant,water,pick,dragPlant:plant,dragWater:water,waterTip:water,dragPick:pick,tools}
     if (saved && typeof saved==="object") {
       for (const key of Object.keys(lessons)) {
         if (typeof saved[key]==="boolean") lessons[key]=saved[key]
@@ -222,8 +222,6 @@ const Puff = (() => {
   function send(s,tell) {
     if (!waiting(s)) return false
     s.train.depart = s.t
-    s.tutorial.sent = true
-    s.tutorial.load = true
     tell?.("launch",s.train)
     return true
   }

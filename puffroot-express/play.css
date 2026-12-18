@@ -99,7 +99,6 @@ svg{display:block;flex-shrink:0;overflow:visible}
 .tile[data-guided]{box-shadow:0 0 0 .45rem #e89929}
 #actions .press[data-guided],#content .press[data-guided],#nav button[data-guided]{outline:.33rem solid #faa934;outline-offset:.15rem}
 #nav button[data-guided]{outline-offset:-.53rem;background:#fff0c1;border-radius:1.65rem}
-#carInfo[data-guided]{outline-offset:.17rem;border-radius:.42rem}
 #lesson,#buyHint{display:flex;align-items:center;justify-content:center;gap:.45rem;white-space:nowrap;line-height:1;font-weight:900;color:var(--ink)}
 #lesson{height:3.58rem;padding:0 1.21rem 0 .78rem;font-size:1.54rem;background:#fff9dd;border:.19rem solid #ac723a;border-radius:1.67rem;box-shadow:0 .2rem #69965352}
 #lesson .icon{width:2.3rem;height:2.3rem}
@@ -107,7 +106,6 @@ svg{display:block;flex-shrink:0;overflow:visible}
 .low #ribbon,.low #lesson{height:3.05rem;font-size:1.48rem}
 .low #lesson .icon{height:2.12rem;width:2.12rem}
 #readyCar{position:absolute;inset:auto auto min(76%,calc(100% - 2.85rem)) 17.8%;border:.2rem solid var(--ink);border-radius:1.6rem;box-shadow:0 .15rem var(--ink);background:#ffdb58;font-weight:1000;font-size:1.47rem;padding:.24rem 1rem;pointer-events:none}
-.waiting #load i{background:#bbec6d}
 #platform.waiting #station{inset:0 15% 5%}
 #ribbon{display:flex;justify-content:center;align-items:center;gap:.84rem;position:relative;height:3.58rem;flex:none;pointer-events:none}
 #advice{display:flex;align-items:center;justify-content:center;color:#36532e;gap:.42rem;font:800 1.65rem/1 var(--body);height:2.85rem;white-space:nowrap}
@@ -121,6 +119,9 @@ svg{display:block;flex-shrink:0;overflow:visible}
 .worker b{position:absolute;bottom:-1.16rem;font-size:1.22rem;font-weight:900;letter-spacing:.01rem}
 .worker.active b{background:#ffe895;color:#663a26;border-radius:1rem;padding:.13rem .38rem}
 #platform{position:relative;min-height:0}
+#platform.compact #readyCar{top:1.16rem;bottom:auto}
+#platform.compact #heap{transform-origin:74px 45px;transform:scale(.8)}
+#platform.compact .boiler{transform-origin:0 65px;scale:1 .89}
 #station{position:absolute;inset:9% 16% 6%;touch-action:manipulation}
 #engine{left:16.75%;right:16.75%;will-change:transform}
 #engine.go{animation:ride 2.6s linear forwards}
@@ -139,7 +140,9 @@ svg{display:block;flex-shrink:0;overflow:visible}
 #payment b:nth-of-type(2){color:#ffabc3}
 #payment .icon:nth-of-type(2){margin-left:.64rem}
 .wheel{transform-origin:0 0}
-.go .wheel{animation:turn .48s linear infinite}
+.crank{transform:translateY(2.2px)}
+.go .wheel,.go .crank{animation:turn .48s linear infinite}
+.go .crank{animation-name:drive}
 .boiler{animation:chuff 1.8s ease-in-out infinite}
 .blink{transform-origin:0 5px;animation:blink 4.6s infinite}
 .steam{opacity:0;animation:steam 3.2s ease-out infinite}
@@ -194,6 +197,7 @@ svg{display:block;flex-shrink:0;overflow:visible}
 @keyframes blink{0%,40%,44%,100%{transform:scaleY(1)}42%{transform:scaleY(.04)}}
 @keyframes chuff{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6px)}}
 @keyframes turn{to{transform:rotate(360deg)}}
+@keyframes drive{from{transform:rotate(0deg) translateY(2.2px) rotate(0deg)}to{transform:rotate(360deg) translateY(2.2px) rotate(-360deg)}}
 @keyframes bob{0%{transform:translateY(-3%)}100%{transform:translateY(3%)}}
 @keyframes sway{0%{transform:rotate(-2deg)}100%{transform:rotate(2deg) translateY(-2%)}}
 @keyframes twinkle{0%,100%{transform:scale(.48) rotate(-23deg);opacity:.68}50%{transform:scale(1.12) rotate(30deg);opacity:1}}

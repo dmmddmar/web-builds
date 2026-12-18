@@ -1,4 +1,4 @@
-const name = "puffroot-express-0.2.3-965ff9c5d3ac"
+const name = "puffroot-express-0.2.5-8db9ea64628e"
 const files = [
   "./index.html","./play.css","./icon.svg","./manifest.webmanifest",
   "./assets/nunito.woff2","./assets/lilita.woff2",

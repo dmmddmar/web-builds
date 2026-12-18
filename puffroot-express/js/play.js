@@ -145,7 +145,6 @@
     const result = f.touch(state,i,sfx)
     Tutorial.record(state,result,gesture)
     if (result==="full") hintFor(state,"The next car is full!",1.6)
-    if (result==="pick" && !state.count.trips && state.crate.n>0) bounce(el("load"),1.07)
     return result
   }
   function swipeTo(event,gesture) {
@@ -417,14 +416,6 @@
     if (b.id==="station") {
       if (f.send(state,sfx)) return commit()
       if (state.train) return
-      if (el("coach").dataset.step==="load") {
-        state.tutorial.load = true
-        Sounds.play("tap")
-        bounce(el("carInfo"))
-        const capacity = f.capacity(state)
-        toast(icon("wagon")+state.crate.n+" / "+capacity+" · Pick "+(capacity-state.crate.n)+" more")
-        return commit()
-      }
     }
     if (b.dataset.open) {
       Sounds.play("tap")
